@@ -10,6 +10,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -494,6 +495,37 @@ export const activity = pgTable(
       t.id.desc().nullsFirst(),
     ),
   ],
+);
+
+/* ---------------------------------------------------------- Morning brief */
+
+/** No row means the Morning brief is off. */
+export const morningBriefPreference = pgTable("morning_brief_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  createdAt,
+  updatedAt,
+});
+
+/** Insert-only, like notification_log. */
+export const morningBriefSend = pgTable(
+  "morning_brief_send",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Personal Space calendar date, not a timestamp. */
+    day: date("day").notNull(),
+    /** Set after 3 model failures so a later hour does not call the model again that day. */
+    modelSkipped: boolean("model_skipped").notNull().default(false),
+    /** Null until the mailer accepts the message. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
 export type SpaceRole = (typeof spaceRole.enumValues)[number];

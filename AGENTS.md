@@ -4,7 +4,7 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 
 ## Where truth lives
 
-- Vocabulary is [CONTEXT.md](./CONTEXT.md): Space, Task, Monthly, Note, Active Space, Reminder, Activity, Invite. Do not invent synonyms.
+- Vocabulary is [CONTEXT.md](./CONTEXT.md): Space, Task, Monthly, Note, Active Space, Reminder, Morning brief, Activity, Invite. Do not invent synonyms.
 - Behavior is [docs/spec.md](./docs/spec.md). Read it before changing domain behavior. Do not restate it here.
 
 ## Where code goes

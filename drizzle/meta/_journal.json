@@ -71,6 +71,13 @@
       "when": 1794247010829,
       "tag": "0009_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795817831196,
+      "tag": "0010_silly_quentin_quire",
+      "breakpoints": true
     }
   ]
 }
