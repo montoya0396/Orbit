@@ -47,9 +47,10 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "@/lib/services/members";
+import { buildMorningBrief } from "@/lib/services/morning-brief";
 import {
-  getMorningBriefEnabled,
-  setMorningBriefEnabled,
+  getMorningBriefSchedule,
+  setMorningBriefSchedule,
 } from "@/lib/services/morning-brief-preference";
 import {
   completeMonthly,
@@ -577,10 +578,11 @@ const UNGATED = [
   "sendReminderCandidates",
   "assertAssigneeIsMember",
   "assigneeActivityChange",
+  "buildMorningBrief",
   "findPreference",
-  "getMorningBriefEnabled",
+  "getMorningBriefSchedule",
   "recordActivity",
-  "setMorningBriefEnabled",
+  "setMorningBriefSchedule",
 ] as const;
 
 const SERVICES_DIR = join(process.cwd(), "lib", "services");
@@ -673,15 +675,28 @@ describe("authorization contract", () => {
 
     membershipMocks.requireMembership.mockClear();
 
-    await expect(getMorningBriefEnabled(testDb, owner.id)).resolves.toBe(false);
-    await expect(setMorningBriefEnabled(testDb, owner.id, true)).resolves.toBe(
-      true,
-    );
+    await expect(getMorningBriefSchedule(testDb, owner.id)).resolves.toEqual({
+      enabled: false,
+      hour: null,
+      timeZone: null,
+    });
+    await expect(
+      setMorningBriefSchedule(testDb, owner.id, {
+        enabled: true,
+        hour: 7,
+        timeZone: "America/Chicago",
+      }),
+    ).resolves.toEqual({
+      enabled: true,
+      hour: 7,
+      timeZone: "America/Chicago",
+    });
 
     const space = await createSpace(testDb, {
       userId: owner.id,
       name: "Fresh",
     });
+    await expect(buildMorningBrief(testDb, owner.id)).resolves.toBeNull();
     await expect(
       acceptInvite(testDb, { userId: owner.id, token: "missing-token" }),
     ).rejects.toMatchObject({ code: "INVITE_NOT_FOUND" });

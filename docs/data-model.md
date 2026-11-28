@@ -261,11 +261,13 @@ erDiagram
   morning_brief_preference {
     text user_id PK "FK to user.id"
     boolean enabled "default false"
+    int hour "0-23, null until chosen; kept when off"
+    text timezone "IANA zone from the browser; null until chosen"
   }
 
   morning_brief_send {
     text user_id PK "FK to user.id; composite PK (user_id, day)"
-    date day PK "Personal Space calendar date"
+    date day PK "calendar date in the saved timezone"
     boolean model_skipped "default false"
     timestamptz sent_at "nullable until the mailer accepts the message"
     timestamptz created_at "no updated_at"
@@ -329,7 +331,8 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 | `activity_space_created_idx` | Space reads, newest first: `(space_id, created_at desc, id desc)` |
 | `activity_entity_created_idx` | One entity's History, newest first: `(entity_id, created_at desc, id desc)`. Queries still filter `space_id` |
 | `morning_brief_preference` primary key `user_id` | One preference row per user |
-| `morning_brief_send` primary key `(user_id, day)` | One send row per user per Personal Space calendar date |
+| `morning_brief_preference_schedule` | Hour is null only together with timezone; an hour is 0 through 23; enabled requires an hour |
+| `morning_brief_send` primary key `(user_id, day)` | One send row per user per calendar date in the saved timezone |
 
 ## Delete behaviour
 

@@ -169,6 +169,8 @@ describe("migrations", () => {
     expect(byTable.get("morning_brief_preference")?.sort()).toEqual([
       "created_at",
       "enabled",
+      "hour",
+      "timezone",
       "updated_at",
       "user_id",
     ]);

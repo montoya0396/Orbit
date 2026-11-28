@@ -5,7 +5,7 @@ import {
 } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { resolveEntrySpace } from "@/lib/onboarding";
-import { getMorningBriefEnabled } from "@/lib/services/morning-brief-preference";
+import { getMorningBriefSchedule } from "@/lib/services/morning-brief-preference";
 import { listSpaceDirectoryEntries } from "@/lib/services/spaces";
 
 interface SpacesDirectoryPageProps {
@@ -15,7 +15,7 @@ interface SpacesDirectoryPageProps {
 /**
  * Membership-scoped all-Spaces directory. Re-checks the verified session
  * (layouts do not re-run on client navigation), ensures onboarding before
- * loading entries, reads this person's Morning brief switch, and forwards
+ * loading entries, reads this person's Morning brief schedule, and forwards
  * `?new=space` into the client shell.
  */
 export default async function SpacesDirectoryPage({
@@ -31,9 +31,9 @@ export default async function SpacesDirectoryPage({
     userId: session.user.id,
     timezone,
   });
-  const [entries, morningBriefEnabled] = await Promise.all([
+  const [entries, morningBrief] = await Promise.all([
     listSpaceDirectoryEntries(db, session.user.id),
-    getMorningBriefEnabled(db, session.user.id),
+    getMorningBriefSchedule(db, session.user.id),
   ]);
 
   return (
@@ -42,7 +42,7 @@ export default async function SpacesDirectoryPage({
         entries={entries}
         entrySpaceId={entrySpaceId}
         openCreate={params.new === "space"}
-        morningBriefEnabled={morningBriefEnabled}
+        morningBrief={morningBrief}
       />
     </main>
   );

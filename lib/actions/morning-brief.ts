@@ -2,21 +2,28 @@
 
 import { z } from "zod";
 
-import { setMorningBriefEnabled as setMorningBriefEnabledService } from "@/lib/services/morning-brief-preference";
+import { setMorningBriefSchedule as setMorningBriefScheduleService } from "@/lib/services/morning-brief-preference";
 
 import { defineAction } from "./framework";
 
-const setMorningBriefEnabledSchema = z
-  .object({ enabled: z.boolean() })
-  .strict();
+const setMorningBriefScheduleSchema = z.discriminatedUnion("enabled", [
+  z.object({ enabled: z.literal(false) }).strict(),
+  z
+    .object({
+      enabled: z.literal(true),
+      hour: z.number().int().min(0).max(23),
+      timeZone: z.string().trim().min(1),
+    })
+    .strict(),
+]);
 
-export type SetMorningBriefEnabledInput = z.input<
-  typeof setMorningBriefEnabledSchema
+export type SetMorningBriefScheduleInput = z.input<
+  typeof setMorningBriefScheduleSchema
 >;
 
-/** Saves whether the signed-in person wants the Morning brief. */
-export const setMorningBriefEnabled = defineAction(
-  setMorningBriefEnabledSchema,
+/** Saves the signed-in person's Morning brief hour and timezone. */
+export const setMorningBriefSchedule = defineAction(
+  setMorningBriefScheduleSchema,
   async (parsed, { userId, db }) =>
-    setMorningBriefEnabledService(db, userId, parsed.enabled),
+    setMorningBriefScheduleService(db, userId, parsed),
 );

@@ -442,7 +442,7 @@ test.describe("Space and Section rename/delete", () => {
     ).toHaveCount(0);
   });
 
-  test("Morning brief switch starts off and keeps the choice after reload", async ({
+  test("Morning brief asks for an hour and keeps it after reload", async ({
     page,
   }) => {
     await authenticate(page);
@@ -453,13 +453,28 @@ test.describe("Space and Section rename/delete", () => {
     await expect(morningBrief).toHaveAttribute("aria-checked", "false");
 
     await morningBrief.click();
+    const dialog = page.getByRole("dialog", { name: "Morning brief" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Hour").selectOption("8");
+    await dialog.getByRole("button", { name: "Turn on" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(morningBrief).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: "8:00 AM" })).toBeVisible();
+
     await page.reload();
     await expect(morningBrief).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: "8:00 AM" })).toBeVisible();
 
     await morningBrief.click();
     await expect(morningBrief).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("button", { name: "8:00 AM" })).toHaveCount(0);
     await page.reload();
     await expect(morningBrief).toHaveAttribute("aria-checked", "false");
+
+    await morningBrief.click();
+    await expect(dialog.getByLabel("Hour")).toHaveValue("8");
+    await dialog.getByRole("button", { name: "Turn on" }).click();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: "8:00 AM" })).toBeVisible();
   });
 });

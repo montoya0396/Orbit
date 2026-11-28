@@ -499,16 +499,39 @@ export const activity = pgTable(
 
 /* ---------------------------------------------------------- Morning brief */
 
-/** No row means the Morning brief is off. */
-export const morningBriefPreference = pgTable("morning_brief_preference", {
-  userId: text("user_id")
-    .primaryKey()
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  enabled: boolean("enabled").notNull().default(false),
-  createdAt,
-  updatedAt,
-});
+/**
+ * No row means the Morning brief is off. `hour` and `timezone` stay when
+ * the person turns it off, so the next time they turn it on can start there.
+ */
+export const morningBriefPreference = pgTable(
+  "morning_brief_preference",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(false),
+    /** Local send hour, 0 through 23. Null until they choose one. */
+    hour: integer("hour"),
+    /** IANA zone captured from the browser when they turn the brief on. */
+    timeZone: text("timezone"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    check(
+      "morning_brief_preference_schedule",
+      sql`(
+        (${t.hour} is null and ${t.timeZone} is null)
+        or (
+          ${t.hour} between 0 and 23
+          and ${t.timeZone} is not null
+          and length(${t.timeZone}) > 0
+        )
+      ) and (${t.enabled} = false or ${t.hour} is not null)`,
+    ),
+  ],
+);
 
 /** Insert-only, like notification_log. */
 export const morningBriefSend = pgTable(
@@ -517,7 +540,7 @@ export const morningBriefSend = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Personal Space calendar date, not a timestamp. */
+    /** Calendar date in the saved Morning brief timezone, not a timestamp. */
     day: date("day").notNull(),
     /** Set after 3 model failures so a later hour does not call the model again that day. */
     modelSkipped: boolean("model_skipped").notNull().default(false),

@@ -111,13 +111,13 @@ The logical rows are below. Columns, keys, and delete behavior are in [`docs/dat
 - `notification_preference`: user, Space, days before, email on or off.
 - `notification_log`: one row per send, keyed so a retry cannot double-send.
 - `activity`: who did what to a Task, Monthly, Note, or Section. The row survives deletion of that entity (`entity_id` is not a foreign key). `period` is a date and is set only for Monthly completion.
-- `morning_brief_preference`: one row per user, off until they turn the Morning brief on. Deleting the user deletes it. Deleting a Space does not.
-- `morning_brief_send`: one row per user per Personal Space calendar date. It records whether the model was given up on and whether the email was accepted. It does not store the prompt or the email text.
+- `morning_brief_preference`: one row per user, off until they turn the Morning brief on. The row stores the chosen hour and the IANA timezone captured from the browser at that moment. Turning it off keeps the hour and timezone. Deleting the user deletes the row. Deleting a Space does not.
+- `morning_brief_send`: one row per user per calendar date in that saved timezone. It records whether the model was given up on and whether the email was accepted. It does not store the prompt or the email text.
 
 ## 8. Morning brief
 
-- An optional daily email to one person about every Space they belong to. It is not a Reminder. The switch is on the spaces directory and stays off until they turn it on. A Read-only Member may turn it on. There is no per-Space switch and no Owner approval.
-- One email a day, at 7:00 in the Personal Space timezone. If that hour is missed, a later hour on that same local day sends it. Each Space uses its own timezone for what today means.
+- An optional daily email to one person about every Space they belong to. It is not a Reminder. The switch is on the spaces directory and stays off until they turn it on. Turning it on asks for an hour. The timezone is the browser timezone at that moment, and it is shown with the hour. They can change the hour later. Turning it off keeps the hour and timezone. A Read-only Member may turn it on. There is no per-Space switch and no Owner approval.
+- One email a day, at the chosen hour in that saved timezone. If that hour is missed, a later hour on that same local day sends it. Each Space uses its own timezone for what today means.
 - Each Space has three lists, in order: Due (overdue and today), Upcoming (the next 3 days), Completed (the previous 3 days). Completed items are titles only, finished by anyone in the Space. Notes and Monthly descriptions are omitted. A Space with no rows is omitted. If every Space is empty, no email is sent and no model is called.
 - The model writes one short message at the top. It invites the person to keep organizing their Tasks and Monthlies, and it says so when something is due today. When items are overdue, Orbit passes one fact: how many, and how many days the oldest has been overdue. The model may mention that fact. It does not invent a habit, and it does not tell the person to log in more often. Orbit writes the lists.
 - The call uses `generateText` in the Vercel AI SDK, model `google/gemini-3.1-flash-lite`, through the Vercel AI Gateway. The prompt is not used for training. At most 3 tries. If all 3 fail, the email still goes out with the lists and no message, and the model is not called again that day.
