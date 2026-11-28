@@ -21,7 +21,7 @@ import {
  * Spaces directory + create-Space UI: Browse all, membership-scoped rows,
  * filter, Open, in-place sidebar creation, and deep link on /spaces/all.
  * Also covers Space/Section rename and delete from the directory and
- * Section panel header.
+ * Section panel header, and the Morning brief switch.
  */
 
 let ownerApi: APIRequestContext;
@@ -440,5 +440,26 @@ test.describe("Space and Section rename/delete", () => {
     await expect(
       page.getByRole("button", { name: `Actions for ${sectionName}` }),
     ).toHaveCount(0);
+  });
+
+  test("Morning brief switch starts off and keeps the choice after reload", async ({
+    page,
+  }) => {
+    await authenticate(page);
+    await page.goto("/spaces/all");
+
+    const morningBrief = page.getByRole("switch", { name: "Morning brief" });
+    await expect(morningBrief).toBeVisible();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "false");
+
+    await morningBrief.click();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "true");
+    await page.reload();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "true");
+
+    await morningBrief.click();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "false");
+    await page.reload();
+    await expect(morningBrief).toHaveAttribute("aria-checked", "false");
   });
 });

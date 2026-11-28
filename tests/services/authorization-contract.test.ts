@@ -48,6 +48,10 @@ import {
   updateMemberRole,
 } from "@/lib/services/members";
 import {
+  getMorningBriefEnabled,
+  setMorningBriefEnabled,
+} from "@/lib/services/morning-brief-preference";
+import {
   completeMonthly,
   createMonthly,
   deleteMonthly,
@@ -574,7 +578,9 @@ const UNGATED = [
   "assertAssigneeIsMember",
   "assigneeActivityChange",
   "findPreference",
+  "getMorningBriefEnabled",
   "recordActivity",
+  "setMorningBriefEnabled",
 ] as const;
 
 const SERVICES_DIR = join(process.cwd(), "lib", "services");
@@ -666,6 +672,11 @@ describe("authorization contract", () => {
     const owner = await createUser({ email: "owner@orbit.test" });
 
     membershipMocks.requireMembership.mockClear();
+
+    await expect(getMorningBriefEnabled(testDb, owner.id)).resolves.toBe(false);
+    await expect(setMorningBriefEnabled(testDb, owner.id, true)).resolves.toBe(
+      true,
+    );
 
     const space = await createSpace(testDb, {
       userId: owner.id,

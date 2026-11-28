@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
+import { setMorningBriefEnabled } from "@/lib/actions/morning-brief";
 import { deleteSpace, renameSpace } from "@/lib/actions/spaces";
 import type { SpaceDirectoryEntry } from "@/lib/services/spaces";
 import {
@@ -22,6 +23,8 @@ export interface SpacesDirectoryProps {
   entrySpaceId: string;
   /** True when `/spaces/all?new=space` asked to open the create dialog. */
   openCreate: boolean;
+  /** This person's Morning brief switch. No row is off. */
+  morningBriefEnabled: boolean;
 }
 
 type RowDialog =
@@ -45,16 +48,78 @@ function canManageSpace(entry: SpaceDirectoryEntry): boolean {
 }
 
 /**
+ * One Morning brief switch for the signed-in person. The header shows it for
+ * every Member. Failure leaves the previous value and prints the action error.
+ */
+function MorningBriefSwitch({ initialEnabled }: { initialEnabled: boolean }) {
+  const [enabled, setEnabled] = useState(initialEnabled);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function toggle() {
+    if (pending) return;
+    const next = !enabled;
+    setError(null);
+    startTransition(async () => {
+      const result = await setMorningBriefEnabled({ enabled: next });
+      if (result.ok) {
+        setEnabled(result.data);
+        return;
+      }
+      setError(result.error.message);
+    });
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        disabled={pending}
+        onClick={toggle}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Morning brief
+        <span
+          aria-hidden="true"
+          className={[
+            "relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border px-0.5",
+            enabled
+              ? "justify-end border-accent bg-accent"
+              : "justify-start border-muted bg-panel",
+          ].join(" ")}
+        >
+          <span
+            className={[
+              "size-2.5 rounded-full",
+              enabled ? "bg-panel" : "bg-ink",
+            ].join(" ")}
+          />
+        </span>
+      </button>
+      {error ? (
+        <p role="alert" className="max-w-48 text-right text-[0.8rem] text-muted">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Membership-scoped all-Spaces directory: filterable list with role, Member
  * count, and timezone metadata, plus New Space via CreateSpaceDialog (header
  * button or `?new=space` deep link). A Home link returns to the entry Active
- * Space. Owners can rename or delete non-Personal Spaces from each row's
- * overflow menu.
+ * Space. The Morning brief switch sits with those header controls and is
+ * shown for every Member, including Read-only. Owners can rename or delete
+ * non-Personal Spaces from each row's overflow menu.
  */
 export function SpacesDirectory({
   entries,
   entrySpaceId,
   openCreate,
+  morningBriefEnabled,
 }: SpacesDirectoryProps) {
   const router = useRouter();
   // Deep link drives open via prop; the header button uses local state only.
@@ -92,7 +157,8 @@ export function SpacesDirectory({
             Spaces
           </h1>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-start gap-2">
+          <MorningBriefSwitch initialEnabled={morningBriefEnabled} />
           <Link
             href={spaceSectionPath(entrySpaceId, "upcoming")}
             className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
