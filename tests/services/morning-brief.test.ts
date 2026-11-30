@@ -124,6 +124,7 @@ describe("Morning brief", () => {
           },
         ],
         overdue: null,
+        dueToday: true,
       },
     );
   });
@@ -332,6 +333,7 @@ describe("Morning brief", () => {
         },
       ],
       overdue: { count: 1, oldestDays: 5 },
+      dueToday: true,
     });
     expect(JSON.stringify(brief)).not.toContain("SECRET_BODY_TEXT");
     expect(JSON.stringify(brief)).not.toContain("Grocery note");
@@ -351,6 +353,7 @@ describe("Morning brief", () => {
     const brief = await buildMorningBrief(testDb, owner.id, CHICAGO_NOW);
 
     expect(brief?.overdue).toEqual({ count: 2, oldestDays: 5 });
+    expect(brief?.dueToday).toBe(true);
     expect(brief?.spaces).toEqual([
       {
         name: "Home",
@@ -407,6 +410,7 @@ describe("Morning brief", () => {
           },
         ],
         overdue: null,
+        dueToday: true,
       },
     );
   });
@@ -500,6 +504,7 @@ describe("Morning brief", () => {
           },
         ],
         overdue: { count: 1, oldestDays: 1 },
+        dueToday: false,
       },
     );
     const brief = await buildMorningBrief(testDb, bea.id, CHICAGO_NOW);
@@ -545,6 +550,7 @@ describe("Morning brief", () => {
           },
         ],
         overdue: null,
+        dueToday: true,
       },
     );
     await expect(buildMorningBrief(testDb, bea.id, CHICAGO_NOW)).resolves.toEqual(
@@ -570,6 +576,7 @@ describe("Morning brief", () => {
           },
         ],
         overdue: null,
+        dueToday: true,
       },
     );
   });
@@ -602,6 +609,7 @@ describe("Morning brief", () => {
         },
       ],
       overdue: null,
+      dueToday: true,
     });
   });
 
@@ -689,6 +697,7 @@ describe("Morning brief", () => {
         },
       ],
       overdue: { count: 1, oldestDays: 1 },
+      dueToday: true,
     });
   });
 });

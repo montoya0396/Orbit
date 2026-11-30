@@ -12,6 +12,7 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 - Domain logic lives in `lib/services`.
 - Server Actions are thin wrappers with no business logic. Use `defineAction` from `lib/actions/framework.ts`.
 - Do not invent a second path for a flow that already has one. The spec says which surface to use.
+- Morning brief model text is `writeMorningBriefMessage` in `lib/ai/morning-brief.ts` (Vercel AI Gateway, `AI_GATEWAY_API_KEY`). The email is `morningBriefEmail` and `sendMorningBriefEmail` in `lib/email/templates/morning-brief.ts`. Do not put those in `lib/services`: the authorization contract classifies every exported async function there.
 
 ## Schema
 

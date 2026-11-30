@@ -29,6 +29,8 @@ export interface MorningBriefSpace {
 export interface MorningBrief {
   spaces: MorningBriefSpace[];
   overdue: { count: number; oldestDays: number } | null;
+  /** True when any Due item falls on that Space's today. */
+  dueToday: boolean;
 }
 
 interface MemberSpace {
@@ -264,11 +266,16 @@ export async function buildMorningBrief(
 
   let overdueCount = 0;
   let oldestDays = 0;
+  let dueToday = false;
   for (const current of included) {
     const due = current.groups.find((group) => group.kind === "due");
     if (!due) continue;
     for (const item of due.items) {
-      if (item.date >= current.todayIso) continue;
+      if (item.date === current.todayIso) {
+        dueToday = true;
+        continue;
+      }
+      if (item.date > current.todayIso) continue;
       overdueCount += 1;
       const [year, month, day] = item.date.split("-").map(Number);
       const age = daysBetween({ year, month, day }, current.today);
@@ -279,5 +286,6 @@ export async function buildMorningBrief(
   return {
     spaces: included.map(({ name, groups }) => ({ name, groups })),
     overdue: overdueCount === 0 ? null : { count: overdueCount, oldestDays },
+    dueToday,
   };
 }
