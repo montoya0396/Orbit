@@ -269,7 +269,7 @@ erDiagram
     text user_id PK "FK to user.id; composite PK (user_id, day)"
     date day PK "calendar date in the saved timezone"
     boolean model_skipped "default false"
-    timestamptz sent_at "nullable until the mailer accepts the message"
+    timestamptz sent_at "null until the mailer returns, including a skip"
     timestamptz created_at "no updated_at"
   }
 ```

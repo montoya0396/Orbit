@@ -22,6 +22,7 @@ vi.mock("@/lib/spaces/membership", async (importOriginal) => {
   };
 });
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/email/mailer", () => ({ sendEmail: vi.fn() }));
 
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
@@ -48,6 +49,10 @@ import {
   updateMemberRole,
 } from "@/lib/services/members";
 import { buildMorningBrief } from "@/lib/services/morning-brief";
+import {
+  deliverMorningBrief,
+  listEnabledMorningBriefUserIds,
+} from "@/lib/services/morning-brief-delivery";
 import {
   getMorningBriefSchedule,
   setMorningBriefSchedule,
@@ -579,8 +584,10 @@ const UNGATED = [
   "assertAssigneeIsMember",
   "assigneeActivityChange",
   "buildMorningBrief",
+  "deliverMorningBrief",
   "findPreference",
   "getMorningBriefSchedule",
+  "listEnabledMorningBriefUserIds",
   "recordActivity",
   "setMorningBriefSchedule",
 ] as const;
@@ -697,6 +704,13 @@ describe("authorization contract", () => {
       name: "Fresh",
     });
     await expect(buildMorningBrief(testDb, owner.id)).resolves.toBeNull();
+    // Noon in Chicago, after the saved hour 7, with an empty Space.
+    await deliverMorningBrief(
+      testDb,
+      owner.id,
+      new Date("2026-03-15T17:00:00.000Z"),
+    );
+    await listEnabledMorningBriefUserIds(testDb);
     await expect(
       acceptInvite(testDb, { userId: owner.id, token: "missing-token" }),
     ).rejects.toMatchObject({ code: "INVITE_NOT_FOUND" });

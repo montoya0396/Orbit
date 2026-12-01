@@ -7,6 +7,7 @@ import {
   daysBetween,
   formatCalendarDate,
   formatShortCalendarDate,
+  hourInTimeZone,
   InvalidCalendarDateError,
   nextDueOnForDueDay,
 } from "@/lib/calendar-date";
@@ -28,6 +29,22 @@ describe("calendar-date", () => {
       month: 1,
       day: 14,
     });
+  });
+
+  it("reads the local hour from 0 through 23", () => {
+    // 2026-03-15 17:00 UTC is 12:00 on Mar 15 in Chicago (CDT, UTC-5)
+    // and 06:00 on Mar 16 in Auckland (NZDT, UTC+13).
+    const chicagoNoon = new Date("2026-03-15T17:00:00.000Z");
+    expect(hourInTimeZone(chicagoNoon, "America/Chicago")).toBe(12);
+    expect(hourInTimeZone(chicagoNoon, "Pacific/Auckland")).toBe(6);
+    // 18:30 UTC is 07:30 on Mar 16 in Auckland.
+    expect(
+      hourInTimeZone(new Date("2026-03-15T18:30:00.000Z"), "Pacific/Auckland"),
+    ).toBe(7);
+    // 05:00 UTC is midnight in Chicago. The hour is 0, not 24.
+    expect(
+      hourInTimeZone(new Date("2026-03-15T05:00:00.000Z"), "America/Chicago"),
+    ).toBe(0);
   });
 
   it("formats calendar dates as YYYY-MM-DD", () => {

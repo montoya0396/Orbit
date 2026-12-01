@@ -9,6 +9,9 @@ const MODEL = "google/gemini-3.1-flash-lite";
 /** One model call is one try. The SDK would otherwise retry twice on its own. */
 const MAX_TRIES = 3;
 
+/** A try still running after this is abandoned so the step stays inside the checkpoint. */
+const TRY_MS = 8000;
+
 const INSTRUCTIONS = [
   "Write one short message in plain text. No markdown. No list.",
   "Invite them to keep organizing their Tasks and Monthlies.",
@@ -44,8 +47,9 @@ function modelPayload(brief: MorningBrief) {
 
 /**
  * One short Morning brief line, or null when all 3 tries fail.
- * A thrown error or an empty reply is a failed try. The prompt and the
- * reply are not logged. A missing Gateway key fails the tries the same way.
+ * A thrown error, a try still running after 8 seconds, or an empty reply
+ * is a failed try. The prompt and the reply are not logged. A missing
+ * Gateway key fails the tries the same way.
  */
 export async function writeMorningBriefMessage(
   brief: MorningBrief,
@@ -53,12 +57,15 @@ export async function writeMorningBriefMessage(
   const prompt = JSON.stringify(modelPayload(brief));
 
   for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TRY_MS);
     try {
       const { text } = await generateText({
         model: MODEL,
         instructions: INSTRUCTIONS,
         prompt,
         maxRetries: 0,
+        abortSignal: controller.signal,
         providerOptions: {
           gateway: {
             disallowPromptTraining: true,
@@ -74,6 +81,8 @@ export async function writeMorningBriefMessage(
       if (message.length > 0) return message;
     } catch {
       // Failed try. Do not log the prompt or the reply.
+    } finally {
+      clearTimeout(timer);
     }
   }
 

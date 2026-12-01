@@ -77,6 +77,40 @@ describe("writeMorningBriefMessage", () => {
     vi.mocked(generateText).mockReset();
   });
 
+  it("abandons a try that is still running after 8 seconds and uses the next reply", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(generateText).mockImplementation((options) => {
+        const signal = options.abortSignal;
+        const call = vi.mocked(generateText).mock.calls.length;
+        if (call > 1) {
+          return Promise.resolve({
+            text: "Keep organizing.",
+          } as Awaited<ReturnType<typeof generateText>>);
+        }
+        return new Promise((_resolve, reject) => {
+          if (!signal) return;
+          const fail = () => reject(new Error("aborted"));
+          if (signal.aborted) fail();
+          else signal.addEventListener("abort", fail, { once: true });
+        });
+      });
+
+      const pending = writeMorningBriefMessage(sampleBrief());
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(generateText).toHaveBeenCalledTimes(1);
+      const signal = vi.mocked(generateText).mock.calls[0]?.[0].abortSignal;
+      expect(signal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(signal?.aborted).toBe(true);
+      await expect(pending).resolves.toBe("Keep organizing.");
+      expect(generateText).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns null after 3 thrown model calls", async () => {
     vi.mocked(generateText).mockRejectedValue(new Error("gateway down"));
     const log = vi.spyOn(console, "log").mockImplementation(() => {});

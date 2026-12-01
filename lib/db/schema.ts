@@ -533,7 +533,7 @@ export const morningBriefPreference = pgTable(
   ],
 );
 
-/** Insert-only, like notification_log. */
+/** One local day per person. The prompt and the email body are not stored. */
 export const morningBriefSend = pgTable(
   "morning_brief_send",
   {
@@ -544,7 +544,7 @@ export const morningBriefSend = pgTable(
     day: date("day").notNull(),
     /** Set after 3 model failures so a later hour does not call the model again that day. */
     modelSkipped: boolean("model_skipped").notNull().default(false),
-    /** Null until the mailer accepts the message. */
+    /** Null until the mailer returns. A skip outside production still sets this. */
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt,
   },
