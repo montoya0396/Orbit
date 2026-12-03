@@ -128,7 +128,7 @@ async function UpcomingGroups({
       ? [{ label: "Overdue", entries: overdue, urgent: true }]
       : []),
     ...(dueToday.length > 0
-      ? [{ label: "Today", entries: dueToday, urgent: false }]
+      ? [{ label: "Today", entries: dueToday, urgent: true }]
       : []),
     ...[...futureByDate.entries()].map(([date, groupEntries]) => ({
       label: futureLabel(date, today),

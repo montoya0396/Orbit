@@ -22,6 +22,7 @@ vi.mock("@/lib/spaces/membership", async (importOriginal) => {
   };
 });
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/email/mailer", () => ({ sendEmail: vi.fn() }));
 
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
@@ -47,6 +48,15 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "@/lib/services/members";
+import { buildMorningBrief } from "@/lib/services/morning-brief";
+import {
+  deliverMorningBrief,
+  listEnabledMorningBriefUserIds,
+} from "@/lib/services/morning-brief-delivery";
+import {
+  getMorningBriefSchedule,
+  setMorningBriefSchedule,
+} from "@/lib/services/morning-brief-preference";
 import {
   completeMonthly,
   createMonthly,
@@ -573,8 +583,13 @@ const UNGATED = [
   "sendReminderCandidates",
   "assertAssigneeIsMember",
   "assigneeActivityChange",
+  "buildMorningBrief",
+  "deliverMorningBrief",
   "findPreference",
+  "getMorningBriefSchedule",
+  "listEnabledMorningBriefUserIds",
   "recordActivity",
+  "setMorningBriefSchedule",
 ] as const;
 
 const SERVICES_DIR = join(process.cwd(), "lib", "services");
@@ -667,10 +682,35 @@ describe("authorization contract", () => {
 
     membershipMocks.requireMembership.mockClear();
 
+    await expect(getMorningBriefSchedule(testDb, owner.id)).resolves.toEqual({
+      enabled: false,
+      hour: null,
+      timeZone: null,
+    });
+    await expect(
+      setMorningBriefSchedule(testDb, owner.id, {
+        enabled: true,
+        hour: 7,
+        timeZone: "America/Chicago",
+      }),
+    ).resolves.toEqual({
+      enabled: true,
+      hour: 7,
+      timeZone: "America/Chicago",
+    });
+
     const space = await createSpace(testDb, {
       userId: owner.id,
       name: "Fresh",
     });
+    await expect(buildMorningBrief(testDb, owner.id)).resolves.toBeNull();
+    // Noon in Chicago, after the saved hour 7, with an empty Space.
+    await deliverMorningBrief(
+      testDb,
+      owner.id,
+      new Date("2026-03-15T17:00:00.000Z"),
+    );
+    await listEnabledMorningBriefUserIds(testDb);
     await expect(
       acceptInvite(testDb, { userId: owner.id, token: "missing-token" }),
     ).rejects.toMatchObject({ code: "INVITE_NOT_FOUND" });

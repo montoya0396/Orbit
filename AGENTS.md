@@ -4,7 +4,7 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 
 ## Where truth lives
 
-- Vocabulary is [CONTEXT.md](./CONTEXT.md): Space, Task, Monthly, Note, Active Space, Reminder, Activity, Invite. Do not invent synonyms.
+- Vocabulary is [CONTEXT.md](./CONTEXT.md): Space, Task, Monthly, Note, Active Space, Reminder, Morning brief, Activity, Invite. Do not invent synonyms.
 - Behavior is [docs/spec.md](./docs/spec.md). Read it before changing domain behavior. Do not restate it here.
 
 ## Where code goes
@@ -12,6 +12,8 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 - Domain logic lives in `lib/services`.
 - Server Actions are thin wrappers with no business logic. Use `defineAction` from `lib/actions/framework.ts`.
 - Do not invent a second path for a flow that already has one. The spec says which surface to use.
+- Morning brief model text is `writeMorningBriefMessage` in `lib/ai/morning-brief.ts` (Vercel AI Gateway, `AI_GATEWAY_API_KEY`). The email is `morningBriefEmail` and `sendMorningBriefEmail` in `lib/email/templates/morning-brief.ts`. Do not put those in `lib/services`: the authorization contract classifies every exported async function there.
+- Hourly Morning brief sending is `listEnabledMorningBriefUserIds` and `deliverMorningBrief` in `lib/services/morning-brief-delivery.ts`, called from `sendMorningBriefs` in `lib/inngest/send-morning-briefs.ts`. The saved-timezone hour is `hourInTimeZone` in `lib/calendar-date.ts`.
 
 ## Schema
 

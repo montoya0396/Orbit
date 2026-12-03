@@ -1,0 +1,1 @@
+ALTER TABLE "morning_brief_send" ADD COLUMN "model_skip_reason" varchar(32);

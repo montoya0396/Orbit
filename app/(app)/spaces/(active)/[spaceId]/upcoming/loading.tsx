@@ -29,12 +29,14 @@ export default function UpcomingLoading() {
                     groupIndex > 0 ? "mt-1 border-t border-line" : "",
                   ].join(" ")}
                 >
-                  {/* Overdue groups render in accent; echo that weight. */}
+                  {/* Overdue and Today render in accent; echo that weight. */}
                   <div
                     className={[
                       "h-2 rounded",
                       labelWidth,
-                      groupIndex === 0 ? "bg-accent/60" : "bg-line",
+                      groupIndex === 0 || groupIndex === 1
+                        ? "bg-accent/60"
+                        : "bg-line",
                     ].join(" ")}
                   />
                 </div>

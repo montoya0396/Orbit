@@ -20,6 +20,7 @@ Inside a Space the nav order is **Upcoming, Daily, Monthlies, then custom Sectio
 | DB | PostgreSQL + Drizzle (`DATABASE_URL`) |
 | Email | Resend |
 | Jobs | Inngest |
+| Model calls | Vercel AI SDK (`ai`) through the Vercel AI Gateway |
 | Host | Vercel |
 
 The web UI calls Server Actions. `/api/v1` Route Handlers are the HTTP API for the same domain services. Both validate with Zod. API auth is the Better Auth session.
@@ -75,7 +76,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 | **Monthly** | Lives only in Monthlies, in the `monthly` table. Due day of the month. Completing one finishes the current period and advances to the next month. A day that does not exist in a month clamps to that month's last day. Optional plain-text Description, stored as `body` and defaulting to `""`. The Description is shown in Monthlies only, not in Upcoming or Reminder emails. |
 | **Note** | Lives in a `notes` or `mixed` Section. Title and plain-text body. Many Notes per Section. No assignee, reminder, or completion. |
 | **Custom Section** | Kind is `tasks`, `notes`, or `mixed`. An Editor or Owner can create, rename, reorder, and delete them. System Sections stay above custom Sections and are not reordered with them. |
-| **Upcoming** | Read-only view of Monthlies by next due date and Tasks that have a due date, across Sections in the Active Space. Not a Section. Nothing is added into Upcoming. |
+| **Upcoming** | Read-only view of Monthlies by next due date and Tasks that have a due date, across Sections in the Active Space. Not a Section. Nothing is added into Upcoming. Overdue and Today are marked urgent. |
 
 Quick-add targets the Section the user is in. Upcoming has no quick-add.
 
@@ -110,3 +111,17 @@ The logical rows are below. Columns, keys, and delete behavior are in [`docs/dat
 - `notification_preference`: user, Space, days before, email on or off.
 - `notification_log`: one row per send, keyed so a retry cannot double-send.
 - `activity`: who did what to a Task, Monthly, Note, or Section. The row survives deletion of that entity (`entity_id` is not a foreign key). `period` is a date and is set only for Monthly completion.
+- `morning_brief_preference`: one row per user, off until they turn the Morning brief on. The row stores the chosen hour and the IANA timezone captured from the browser at that moment. Turning it off keeps the hour and timezone. Deleting the user deletes the row. Deleting a Space does not.
+- `morning_brief_send`: one row per user per calendar date in that saved timezone. It records whether the model was given up on, a short reason when it was, and whether the email was accepted. It does not store the prompt, the raw error, or the email text. Rows written before the reason column have no reason.
+
+## 8. Morning brief
+
+- An optional daily email to one person about every Space they belong to. It is not a Reminder. The switch is on the spaces directory and stays off until they turn it on. Turning it on asks for an hour. The timezone is the browser timezone at that moment, and it is shown in the hour dialog. They can change the hour later. Turning it off keeps the hour and timezone. A Read-only Member may turn it on. There is no per-Space switch and no Owner approval.
+- One email a day, at the chosen hour in that saved timezone. If that hour is missed, a later hour on that same local day sends it. Each Space uses its own timezone for what today means.
+- Each Space has three lists, in order: Due (overdue and today), Upcoming (the next 3 days), Completed (the previous 3 days). Completed items are titles only, finished by anyone in the Space. Notes and Monthly descriptions are omitted. A Space with no rows is omitted. If every Space is empty, no email is sent and no model is called. The email puts each item on its own row, with the group name, the title, and the date. A Due item on that Space's today is labeled Today. The model message, when there is one, sits under Morning brief.
+- The model writes one short message at the top. It invites the person to keep organizing their Tasks and Monthlies, and it says so when something is due today. When items are overdue, Orbit passes one fact: how many, and how many days the oldest has been overdue. The model may mention that fact. It does not invent a habit, and it does not tell the person to log in more often. Orbit writes the lists.
+- The call uses `generateText` in the Vercel AI SDK, model `nvidia/nemotron-3.5-lightning-free`, through the Vercel AI Gateway. The prompt is not used for training. At most 3 tries. Each try stops after 8 seconds. If all 3 fail, the email still goes out with the lists and no message, and the model is not called again that day.
+- The prompt and the email text are not stored. A marker records that this person already received that local day's brief, so a later run does not send a second one.
+- Nothing to report writes no send row, so a later hour can still send. When every model try fails, `model_skipped` and a short `model_skip_reason` (`timeout`, `empty`, `rejected`, or `rejected` plus an HTTP status) are committed before the mailer runs and stay set if the mailer throws; a later hour then sends the lists without calling the model. The server log for a rejected model names the model, the gateway error type when there is one, and a short gateway message when that message does not repeat the prompt. The stored model_skip_reason stays the short code. A message the model did return is not stored, so if the mailer throws on that path, `sent_at` stays null and a later hour may call the model again. `sent_at` is set when the mailer returns, including when it skips because Resend is unset outside production.
+- The job is its own hourly Inngest function. It does not run inside Reminder sending.
+- On Upcoming, Overdue and Today are marked urgent for every Member, whether or not the Morning brief is on.

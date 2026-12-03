@@ -10,11 +10,13 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true })
@@ -494,6 +496,65 @@ export const activity = pgTable(
       t.id.desc().nullsFirst(),
     ),
   ],
+);
+
+/* ---------------------------------------------------------- Morning brief */
+
+/**
+ * No row means the Morning brief is off. `hour` and `timezone` stay when
+ * the person turns it off, so the next time they turn it on can start there.
+ */
+export const morningBriefPreference = pgTable(
+  "morning_brief_preference",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(false),
+    /** Local send hour, 0 through 23. Null until they choose one. */
+    hour: integer("hour"),
+    /** IANA zone captured from the browser when they turn the brief on. */
+    timeZone: text("timezone"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    check(
+      "morning_brief_preference_schedule",
+      sql`(
+        (${t.hour} is null and ${t.timeZone} is null)
+        or (
+          ${t.hour} between 0 and 23
+          and ${t.timeZone} is not null
+          and length(${t.timeZone}) > 0
+        )
+      ) and (${t.enabled} = false or ${t.hour} is not null)`,
+    ),
+  ],
+);
+
+/** One local day per person. The prompt and the email body are not stored. */
+export const morningBriefSend = pgTable(
+  "morning_brief_send",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Calendar date in the saved Morning brief timezone, not a timestamp. */
+    day: date("day").notNull(),
+    /** Set after 3 model failures so a later hour does not call the model again that day. */
+    modelSkipped: boolean("model_skipped").notNull().default(false),
+    /**
+     * timeout, empty, rejected, or rejected plus an HTTP status.
+     * Null when the model wrote a line or was not called. The raw error is not stored.
+     */
+    modelSkipReason: varchar("model_skip_reason", { length: 32 }),
+    /** Null until the mailer returns. A skip outside production still sets this. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
 export type SpaceRole = (typeof spaceRole.enumValues)[number];

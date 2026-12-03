@@ -72,7 +72,7 @@ function DialogOverlay({
       if (!panel) return;
       const focusable = Array.from(
         panel.querySelectorAll<HTMLElement>(
-          'button, input, textarea, [href], [tabindex]:not([tabindex="-1"])',
+          'button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])',
         ),
       ).filter((element) => !element.hasAttribute("disabled"));
       if (focusable.length === 0) return;

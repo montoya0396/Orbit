@@ -28,6 +28,8 @@ const ORBIT_TABLES = [
   "invite",
   "notification_preference",
   "notification_log",
+  "morning_brief_preference",
+  "morning_brief_send",
 ];
 
 const BETTER_AUTH_TABLES = [
@@ -52,6 +54,7 @@ const EXPECTED_TRIGGERS = {
   note_updated_at_trigger: "note",
   invite_updated_at_trigger: "invite",
   notification_preference_updated_at_trigger: "notification_preference",
+  morning_brief_preference_updated_at_trigger: "morning_brief_preference",
 } as const;
 
 describe("migrations", () => {
@@ -145,6 +148,57 @@ describe("migrations", () => {
         and tc.constraint_type = 'PRIMARY KEY'
     `);
     expect(primaryKey.rows).toEqual([{ columnName: "id" }]);
+  });
+
+  it("stores the Morning brief switch and send marker on the user", async () => {
+    const columns = await testDb.execute<{
+      tableName: string;
+      columnName: string;
+    }>(sql`
+      select table_name as "tableName", column_name as "columnName"
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name in ('morning_brief_preference', 'morning_brief_send')
+    `);
+    const byTable = new Map<string, string[]>();
+    for (const row of columns.rows) {
+      const list = byTable.get(row.tableName) ?? [];
+      list.push(row.columnName);
+      byTable.set(row.tableName, list);
+    }
+    expect(byTable.get("morning_brief_preference")?.sort()).toEqual([
+      "created_at",
+      "enabled",
+      "hour",
+      "timezone",
+      "updated_at",
+      "user_id",
+    ]);
+    expect(byTable.get("morning_brief_send")?.sort()).toEqual([
+      "created_at",
+      "day",
+      "model_skip_reason",
+      "model_skipped",
+      "sent_at",
+      "user_id",
+    ]);
+
+    const cascades = await testDb.execute<{ tableName: string }>(sql`
+      select c.conrelid::regclass::text as "tableName"
+      from pg_constraint c
+      join pg_class ref on ref.oid = c.confrelid
+      where c.contype = 'f'
+        and ref.relname = 'user'
+        and c.confdeltype = 'c'
+        and c.conrelid::regclass::text in (
+          'morning_brief_preference',
+          'morning_brief_send'
+        )
+    `);
+    expect(cascades.rows.map((row) => row.tableName).sort()).toEqual([
+      "morning_brief_preference",
+      "morning_brief_send",
+    ]);
   });
 
   it("creates the Section and updated_at triggers", async () => {

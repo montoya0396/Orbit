@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { deleteSpace, renameSpace } from "@/lib/actions/spaces";
+import type { MorningBriefSchedule } from "@/lib/services/morning-brief-preference";
 import type { SpaceDirectoryEntry } from "@/lib/services/spaces";
 import {
   SPACES_DIRECTORY_PATH,
@@ -13,6 +14,7 @@ import {
 import { roleLabel } from "@/lib/spaces/role-label";
 
 import { ConfirmDialog } from "./ConfirmDialog";
+import { MorningBriefSwitch } from "./MorningBriefSwitch";
 import { CreateSpaceDialog } from "./CreateSpaceDialog";
 import { RenameDialog } from "./RenameDialog";
 import { RowMenu } from "./RowMenu";
@@ -22,6 +24,8 @@ export interface SpacesDirectoryProps {
   entrySpaceId: string;
   /** True when `/spaces/all?new=space` asked to open the create dialog. */
   openCreate: boolean;
+  /** This person's Morning brief clock. No row is off. */
+  morningBrief: MorningBriefSchedule;
 }
 
 type RowDialog =
@@ -48,13 +52,15 @@ function canManageSpace(entry: SpaceDirectoryEntry): boolean {
  * Membership-scoped all-Spaces directory: filterable list with role, Member
  * count, and timezone metadata, plus New Space via CreateSpaceDialog (header
  * button or `?new=space` deep link). A Home link returns to the entry Active
- * Space. Owners can rename or delete non-Personal Spaces from each row's
- * overflow menu.
+ * Space. The Morning brief control sits with those header controls and is
+ * shown for every Member, including Read-only. Owners can rename or delete
+ * non-Personal Spaces from each row's overflow menu.
  */
 export function SpacesDirectory({
   entries,
   entrySpaceId,
   openCreate,
+  morningBrief,
 }: SpacesDirectoryProps) {
   const router = useRouter();
   // Deep link drives open via prop; the header button uses local state only.
@@ -92,7 +98,8 @@ export function SpacesDirectory({
             Spaces
           </h1>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-start gap-2">
+          <MorningBriefSwitch schedule={morningBrief} />
           <Link
             href={spaceSectionPath(entrySpaceId, "upcoming")}
             className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

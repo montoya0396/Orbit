@@ -7,6 +7,11 @@ import {
 } from "@playwright/test";
 
 import {
+  calendarDateInTimeZone,
+  formatCalendarDate,
+} from "../lib/calendar-date";
+
+import {
   addMemberReadOnly,
   authenticatePage,
   closeDb,
@@ -28,6 +33,10 @@ let ownerApi: APIRequestContext;
 let owner: { email: string; password: string; name: string };
 let ownerSession: string;
 let personalSpaceId: string;
+
+// The Personal Space is UTC. The date picker opens on the browser's today,
+// so this file's browser is UTC too.
+test.use({ timezoneId: "UTC" });
 
 test.beforeAll(async ({ request }) => {
   owner = await createVerifiedUser(request, "E2E Owner");
@@ -66,18 +75,14 @@ function formatDueLabel(nextDueOn: string): string {
   return `due ${formatShortDate(nextDueOn)}`;
 }
 
+/** Selects the open day. This file's browser is UTC, matching the Personal Space. */
 async function pickTodayDueDate(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Due date (optional)" }).click();
   const picker = page.getByRole("dialog", { name: "Choose due date" });
   await expect(picker).toBeVisible();
   await picker.getByRole("grid").press("Enter");
   await expect(picker).toBeHidden();
-  const today = new Date();
-  return [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
+  return formatCalendarDate(calendarDateInTimeZone(new Date(), "UTC"));
 }
 
 async function openRowDeleteMenu(page: Page, title: string): Promise<void> {
@@ -314,6 +319,9 @@ test.describe("Active Space", () => {
 
     await page.goto(`/spaces/${personalSpaceId}/upcoming`);
     await expect(page.getByText(datedTitle, { exact: true })).toBeVisible();
+    await expect(page.getByText("Today", { exact: true })).toContainClass(
+      "text-accent font-semibold",
+    );
     await expect(page.getByText(undatedTitle, { exact: true })).toHaveCount(0);
   });
 
