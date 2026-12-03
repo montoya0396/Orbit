@@ -45,7 +45,10 @@ describe("Morning brief delivery", () => {
   beforeEach(() => {
     mocks.writeMorningBriefMessage.mockReset();
     mocks.sendEmail.mockReset();
-    mocks.writeMorningBriefMessage.mockResolvedValue(MODEL_LINE);
+    mocks.writeMorningBriefMessage.mockResolvedValue({
+      message: MODEL_LINE,
+      reason: null,
+    });
     mocks.sendEmail.mockResolvedValue("sent");
     return truncateAll();
   });
@@ -140,6 +143,7 @@ describe("Morning brief delivery", () => {
           spaces: [
             {
               name: "Home",
+              today: CHICAGO_DAY,
               groups: [
                 {
                   kind: "due",
@@ -227,6 +231,7 @@ describe("Morning brief delivery", () => {
     expectIdempotency(person.email, person.id, CHICAGO_DAY);
     const row = await sendRow(person.id, CHICAGO_DAY);
     expect(row?.modelSkipped).toBe(false);
+    expect(row?.modelSkipReason).toBeNull();
     expect(row?.sentAt).toEqual(CHICAGO_NOON);
 
     mocks.writeMorningBriefMessage.mockClear();
@@ -241,10 +246,14 @@ describe("Morning brief delivery", () => {
     const home = await ownSpace(person.id);
     await addTask(person.id, home, "Pay rent", CHICAGO_DAY);
     await enable(person.id, 7, "America/Chicago");
-    mocks.writeMorningBriefMessage.mockResolvedValue(null);
+    mocks.writeMorningBriefMessage.mockResolvedValue({
+      message: null,
+      reason: "rejected:403",
+    });
     mocks.sendEmail.mockImplementation(async () => {
       const row = await sendRow(person.id, CHICAGO_DAY);
       expect(row?.modelSkipped).toBe(true);
+      expect(row?.modelSkipReason).toBe("rejected:403");
       expect(row?.sentAt).toBeNull();
       expect(JSON.stringify(row)).not.toContain(MODEL_LINE);
       return "sent";
@@ -256,10 +265,11 @@ describe("Morning brief delivery", () => {
     expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
     const text = String(mocks.sendEmail.mock.calls[0]?.[0].text);
     expect(text).not.toContain(MODEL_LINE);
-    expect(text).toContain("Pay rent (2026-03-15)");
+    expect(text).toContain("Pay rent\tToday");
     expectIdempotency(person.email, person.id, CHICAGO_DAY);
     const row = await sendRow(person.id, CHICAGO_DAY);
     expect(row?.modelSkipped).toBe(true);
+    expect(row?.modelSkipReason).toBe("rejected:403");
     expect(row?.sentAt).toEqual(CHICAGO_NOON);
 
     mocks.writeMorningBriefMessage.mockClear();
@@ -276,10 +286,14 @@ describe("Morning brief delivery", () => {
     const home = await ownSpace(person.id);
     await addTask(person.id, home, "Pay rent", CHICAGO_DAY);
     await enable(person.id, 7, "America/Chicago");
-    mocks.writeMorningBriefMessage.mockResolvedValue(null);
+    mocks.writeMorningBriefMessage.mockResolvedValue({
+      message: null,
+      reason: "timeout",
+    });
     mocks.sendEmail.mockImplementation(async () => {
       const row = await sendRow(person.id, CHICAGO_DAY);
       expect(row?.modelSkipped).toBe(true);
+      expect(row?.modelSkipReason).toBe("timeout");
       expect(row?.sentAt).toBeNull();
       throw new Error("Resend rejected the email");
     });
@@ -291,6 +305,7 @@ describe("Morning brief delivery", () => {
     expect(mocks.writeMorningBriefMessage).toHaveBeenCalledTimes(1);
     const failed = await sendRow(person.id, CHICAGO_DAY);
     expect(failed?.modelSkipped).toBe(true);
+    expect(failed?.modelSkipReason).toBe("timeout");
     expect(failed?.sentAt).toBeNull();
 
     mocks.writeMorningBriefMessage.mockClear();
@@ -303,6 +318,7 @@ describe("Morning brief delivery", () => {
     expectIdempotency(person.email, person.id, CHICAGO_DAY);
     const row = await sendRow(person.id, CHICAGO_DAY);
     expect(row?.modelSkipped).toBe(true);
+    expect(row?.modelSkipReason).toBe("timeout");
     expect(row?.sentAt).toEqual(CHICAGO_NOON);
   });
 

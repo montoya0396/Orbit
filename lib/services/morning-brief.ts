@@ -23,6 +23,8 @@ export interface MorningBriefGroup {
 
 export interface MorningBriefSpace {
   name: string;
+  /** That Space's calendar today, YYYY-MM-DD. */
+  today: string;
   groups: MorningBriefGroup[];
 }
 
@@ -284,7 +286,11 @@ export async function buildMorningBrief(
   }
 
   return {
-    spaces: included.map(({ name, groups }) => ({ name, groups })),
+    spaces: included.map(({ name, todayIso, groups }) => ({
+      name,
+      today: todayIso,
+      groups,
+    })),
     overdue: overdueCount === 0 ? null : { count: overdueCount, oldestDays },
     dueToday,
   };

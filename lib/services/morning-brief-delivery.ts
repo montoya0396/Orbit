@@ -77,9 +77,10 @@ export async function deliverMorningBrief(
   if (existing?.modelSkipped) {
     message = null;
   } else {
-    message = await writeMorningBriefMessage(brief);
+    const result = await writeMorningBriefMessage(brief);
+    message = result.message;
     if (message === null) {
-      await commitModelSkipped(db, userId, day);
+      await commitModelSkipped(db, userId, day, result.reason ?? "rejected");
     }
   }
 
@@ -116,14 +117,16 @@ async function commitModelSkipped(
   db: OrbitDb,
   userId: string,
   day: string,
+  reason: string,
 ): Promise<void> {
+  const modelSkipReason = reason.slice(0, 32);
   await db.transaction(async (tx) => {
     const [saved] = await tx
       .insert(morningBriefSend)
-      .values({ userId, day, modelSkipped: true })
+      .values({ userId, day, modelSkipped: true, modelSkipReason })
       .onConflictDoUpdate({
         target: [morningBriefSend.userId, morningBriefSend.day],
-        set: { modelSkipped: true },
+        set: { modelSkipped: true, modelSkipReason },
       })
       .returning({ userId: morningBriefSend.userId });
     if (!saved) {

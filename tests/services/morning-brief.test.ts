@@ -115,6 +115,7 @@ describe("Morning brief", () => {
         spaces: [
           {
             name: "Cabin",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -302,6 +303,7 @@ describe("Morning brief", () => {
       spaces: [
         {
           name: "Home",
+          today: "2026-03-15",
           groups: [
             {
               kind: "due",
@@ -357,6 +359,7 @@ describe("Morning brief", () => {
     expect(brief?.spaces).toEqual([
       {
         name: "Home",
+        today: "2026-03-15",
         groups: [
           {
             kind: "due",
@@ -370,6 +373,7 @@ describe("Morning brief", () => {
       },
       {
         name: "Cabin",
+        today: "2026-03-15",
         groups: [
           {
             kind: "due",
@@ -392,6 +396,7 @@ describe("Morning brief", () => {
         spaces: [
           {
             name: "Home",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -401,6 +406,7 @@ describe("Morning brief", () => {
           },
           {
             name: "Cabin",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -461,6 +467,7 @@ describe("Morning brief", () => {
     expect(brief?.spaces).toEqual([
       {
         name: "Home",
+        today: "2026-03-15",
         groups: [
           {
             kind: "completed",
@@ -495,6 +502,7 @@ describe("Morning brief", () => {
         spaces: [
           {
             name: "Bea home",
+            today: "2026-03-16",
             groups: [
               {
                 kind: "due",
@@ -532,6 +540,7 @@ describe("Morning brief", () => {
         spaces: [
           {
             name: "Ada home",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -541,6 +550,7 @@ describe("Morning brief", () => {
           },
           {
             name: "Shared",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -558,6 +568,7 @@ describe("Morning brief", () => {
         spaces: [
           {
             name: "Bea home",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -567,6 +578,7 @@ describe("Morning brief", () => {
           },
           {
             name: "Shared",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -600,6 +612,7 @@ describe("Morning brief", () => {
       spaces: [
         {
           name: "Auckland",
+          today: "2026-06-15",
           groups: [
             {
               kind: "due",
@@ -657,6 +670,7 @@ describe("Morning brief", () => {
       spaces: [
         {
           name: "Personal",
+          today: "2026-06-14",
           groups: [
             {
               kind: "due",
@@ -677,6 +691,7 @@ describe("Morning brief", () => {
         },
         {
           name: "Auckland",
+          today: "2026-06-15",
           groups: [
             {
               kind: "due",

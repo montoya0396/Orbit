@@ -26,6 +26,7 @@ const listed: MorningBrief = {
   spaces: [
     {
       name: "Home",
+      today: "2026-03-15",
       groups: [
         {
           kind: "due",
@@ -42,6 +43,7 @@ const listed: MorningBrief = {
     },
     {
       name: "Work",
+      today: "2026-03-15",
       groups: [
         {
           kind: "completed",
@@ -59,6 +61,7 @@ function sampleBrief(dueToday = false): MorningBrief {
     spaces: [
       {
         name: "Home",
+        today: "2026-03-14",
         groups: [
           {
             kind: "due",
@@ -104,7 +107,10 @@ describe("writeMorningBriefMessage", () => {
 
       await vi.advanceTimersByTimeAsync(1);
       expect(signal?.aborted).toBe(true);
-      await expect(pending).resolves.toBe("Keep organizing.");
+      await expect(pending).resolves.toEqual({
+        message: "Keep organizing.",
+        reason: null,
+      });
       expect(generateText).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
@@ -117,15 +123,413 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(
-        writeMorningBriefMessage(sampleBrief()),
-      ).resolves.toBeNull();
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
       expect(generateText).toHaveBeenCalledTimes(3);
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free message=gateway down",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("type=");
+      expect(logged).not.toContain("Pay rent");
       expect(log).not.toHaveBeenCalled();
-      expect(error).not.toHaveBeenCalled();
     } finally {
       log.mockRestore();
       error.mockRestore();
+    }
+  });
+
+  it("logs a gateway type and message from a responseBody JSON string", async () => {
+    const refused = Object.assign(new Error("prompt leaked in the body"), {
+      statusCode: 403,
+      requestBodyValues: { prompt: "Pay rent" },
+      responseBody: JSON.stringify({
+        error: {
+          message: "To use free AI Gateway credit, add a credit card.",
+          type: "customer_verification_required",
+        },
+      }),
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected:403",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected:403 model=nvidia/nemotron-3.5-lightning-free type=customer_verification_required message=To use free AI Gateway credit, add a credit card.",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("Pay rent");
+      expect(logged).not.toContain("prompt leaked");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("logs a gateway type and message from data.error", async () => {
+    const refused = Object.assign(new Error("wrapper"), {
+      statusCode: 403,
+      data: {
+        error: {
+          type: "customer_verification_required",
+          message: "To use free AI Gateway credit, add a credit card.",
+        },
+      },
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected:403",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected:403 model=nvidia/nemotron-3.5-lightning-free type=customer_verification_required message=To use free AI Gateway credit, add a credit card.",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("wrapper");
+      expect(logged).not.toContain("Pay rent");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("drops a gateway message that repeats a brief title", async () => {
+    const refused = Object.assign(new Error("gateway down"), {
+      data: {
+        error: {
+          type: "invalid_request_error",
+          message: "Do not mention Pay rent",
+        },
+      },
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=invalid_request_error",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("Pay rent");
+      expect(logged).not.toContain("message=");
+      expect(logged).not.toContain("gateway down");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("drops a title that only matches after the message is one line", async () => {
+    const refused = Object.assign(new Error("gateway down"), {
+      responseBody: JSON.stringify({
+        error: {
+          type: "invalid_request_error",
+          message: "See Pay\nrent today",
+        },
+      }),
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=invalid_request_error",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("Pay rent");
+      expect(logged).not.toContain("gateway down");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("drops a gateway message that repeats a space name", async () => {
+    const refused = Object.assign(new Error("gateway down"), {
+      responseBody: JSON.stringify({
+        error: {
+          type: "invalid_request_error",
+          message: "Welcome Home",
+        },
+      }),
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=invalid_request_error",
+        ],
+      ]);
+      expect(String(error.mock.calls[0]?.[0])).not.toContain("Home");
+      expect(String(error.mock.calls[0]?.[0])).not.toContain("gateway down");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("prefers data.error over a responseBody string", async () => {
+    const refused = Object.assign(new Error("wrapper"), {
+      statusCode: 403,
+      data: {
+        error: {
+          type: "from_data",
+          message: "from the data field",
+        },
+      },
+      responseBody: JSON.stringify({
+        error: {
+          type: "from_body",
+          message: "from the response body",
+        },
+      }),
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected:403",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected:403 model=nvidia/nemotron-3.5-lightning-free type=from_data message=from the data field",
+        ],
+      ]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("reads a gateway refusal two causes down", async () => {
+    const leaf = Object.assign(new Error("inner wrapper"), {
+      statusCode: 403,
+      responseBody: JSON.stringify({
+        error: {
+          type: "customer_verification_required",
+          message: "To use free AI Gateway credit, add a credit card.",
+        },
+      }),
+    });
+    const refused = Object.assign(new Error("outer wrapper"), {
+      cause: { cause: leaf },
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected:403",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected:403 model=nvidia/nemotron-3.5-lightning-free type=customer_verification_required message=To use free AI Gateway credit, add a credit card.",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("outer wrapper");
+      expect(logged).not.toContain("inner wrapper");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("does not read a gateway error more than two causes down", async () => {
+    const leaf = Object.assign(new Error("from the third cause"), {
+      statusCode: 418,
+      data: {
+        error: {
+          type: "too_deep",
+          message: "from the third cause",
+        },
+      },
+    });
+    const refused = Object.assign(new Error("gateway down"), {
+      cause: { cause: { cause: leaf } },
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free message=gateway down",
+        ],
+      ]);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged).not.toContain("type=");
+      expect(logged).not.toContain("third");
+      expect(logged).not.toContain("418");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("collapses a gateway message onto one line and truncates it to 160 characters", async () => {
+    const refused = Object.assign(new Error("wrapper"), {
+      responseBody: JSON.stringify({
+        error: {
+          type: "rate_limit",
+          message: `  hello\n\nworld ${"y".repeat(180)}`,
+        },
+      }),
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error).toHaveBeenCalledTimes(1);
+      const logged = String(error.mock.calls[0]?.[0]);
+      expect(logged.startsWith(
+        "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=rate_limit message=",
+      )).toBe(true);
+      const message = logged.slice("message=".length + logged.indexOf("message="));
+      expect(message).toHaveLength(160);
+      expect(message.startsWith("hello world y")).toBe(true);
+      expect(message.endsWith("y")).toBe(true);
+      expect(message).not.toContain("\n");
+      expect(logged).not.toContain("wrapper");
+      expect(logged).not.toContain("  ");
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("omits a gateway type that is not a short token", async () => {
+    const refused = Object.assign(new Error("unused"), {
+      data: {
+        error: {
+          type: "not a type",
+          message: "gateway down",
+        },
+      },
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free message=gateway down",
+        ],
+      ]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("ignores a responseBody that is not JSON and logs the error message", async () => {
+    const refused = Object.assign(new Error("gateway down"), {
+      statusCode: 502,
+      responseBody: "{",
+    });
+    vi.mocked(generateText).mockRejectedValue(refused);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "rejected:502",
+      });
+      expect(error.mock.calls).toEqual([
+        [
+          "Morning brief model skipped: rejected:502 model=nvidia/nemotron-3.5-lightning-free message=gateway down",
+        ],
+      ]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("names a blank reply empty", async () => {
+    vi.mocked(generateText).mockResolvedValue({ text: " \n\t " } as Awaited<
+      ReturnType<typeof generateText>
+    >);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+        message: null,
+        reason: "empty",
+      });
+      expect(generateText).toHaveBeenCalledTimes(3);
+      expect(error.mock.calls).toEqual([["Morning brief model skipped: empty"]]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("names an aborted try timeout", async () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(generateText).mockImplementation((options) => {
+        const signal = options.abortSignal;
+        return new Promise((_resolve, reject) => {
+          if (!signal) return;
+          const fail = () => reject(Object.assign(new Error("slow"), { statusCode: 500 }));
+          if (signal.aborted) fail();
+          else signal.addEventListener("abort", fail, { once: true });
+        });
+      });
+
+      const pending = writeMorningBriefMessage(sampleBrief());
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await vi.advanceTimersByTimeAsync(8000);
+      }
+      await expect(pending).resolves.toEqual({
+        message: null,
+        reason: "timeout",
+      });
+      expect(error.mock.calls).toEqual([["Morning brief model skipped: timeout"]]);
+      expect(String(error.mock.calls[0]?.[0])).not.toContain("slow");
+      expect(String(error.mock.calls[0]?.[0])).not.toContain("message=");
+      expect(String(error.mock.calls[0]?.[0])).not.toContain("model=");
+    } finally {
+      error.mockRestore();
+      vi.useRealTimers();
     }
   });
 
@@ -138,7 +542,7 @@ describe("writeMorningBriefMessage", () => {
 
     await expect(
       writeMorningBriefMessage(sampleBrief(true)),
-    ).resolves.toBe("Keep organizing.");
+    ).resolves.toEqual({ message: "Keep organizing.", reason: null });
     expect(generateText).toHaveBeenCalledTimes(2);
   });
 
@@ -153,7 +557,7 @@ describe("writeMorningBriefMessage", () => {
 
     await expect(
       writeMorningBriefMessage(sampleBrief()),
-    ).resolves.toBe("Second line.");
+    ).resolves.toEqual({ message: "Second line.", reason: null });
     expect(generateText).toHaveBeenCalledTimes(2);
   });
 
@@ -167,6 +571,7 @@ describe("writeMorningBriefMessage", () => {
       spaces: [
         {
           name: "Home",
+          today: "2026-03-14",
           groups: [{ kind: "due", items: [item] }],
         },
       ],
@@ -185,11 +590,10 @@ describe("writeMorningBriefMessage", () => {
 
     expect(generateText).toHaveBeenCalledTimes(1);
     const request = vi.mocked(generateText).mock.calls[0]?.[0];
-    expect(request?.model).toBe("google/gemini-3.1-flash-lite");
+    expect(request?.model).toBe("nvidia/nemotron-3.5-lightning-free");
     expect(request?.maxRetries).toBe(0);
-    expect(request?.providerOptions).toMatchObject({
+    expect(request?.providerOptions).toEqual({
       gateway: { disallowPromptTraining: true },
-      google: { thinkingConfig: { thinkingLevel: "minimal" } },
     });
 
     const payload = JSON.parse(String(request?.prompt));
@@ -229,6 +633,7 @@ describe("morning brief email", () => {
         spaces: [
           {
             name: "Home",
+            today: "2026-03-15",
             groups: [
               {
                 kind: "due",
@@ -277,13 +682,13 @@ describe("morning brief email", () => {
     const text = email.text;
     const home = text.indexOf("Home");
     const due = text.indexOf("Due");
-    const rent = text.indexOf("Pay rent (2026-03-15)");
-    const school = text.indexOf("Call the school (2026-03-14)");
+    const rent = text.indexOf("Pay rent\tToday");
+    const school = text.indexOf("Call the school\tMar 14");
     const upcoming = text.indexOf("Upcoming");
-    const milk = text.indexOf("Buy milk (2026-03-17)");
+    const milk = text.indexOf("Buy milk\tMar 17");
     const work = text.indexOf("Work");
     const completed = text.indexOf("Completed");
-    const taxes = text.indexOf("File taxes (2026-03-12)");
+    const taxes = text.indexOf("File taxes\tMar 12");
 
     expect(home).toBeGreaterThanOrEqual(0);
     expect(home).toBeLessThan(due);

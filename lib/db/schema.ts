@@ -16,6 +16,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 
 const createdAt = timestamp("created_at", { withTimezone: true })
@@ -544,6 +545,11 @@ export const morningBriefSend = pgTable(
     day: date("day").notNull(),
     /** Set after 3 model failures so a later hour does not call the model again that day. */
     modelSkipped: boolean("model_skipped").notNull().default(false),
+    /**
+     * timeout, empty, rejected, or rejected plus an HTTP status.
+     * Null when the model wrote a line or was not called. The raw error is not stored.
+     */
+    modelSkipReason: varchar("model_skip_reason", { length: 32 }),
     /** Null until the mailer returns. A skip outside production still sets this. */
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt,

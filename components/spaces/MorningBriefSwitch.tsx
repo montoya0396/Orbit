@@ -25,7 +25,7 @@ function browserTimeZone(): string {
 
 /**
  * One Morning brief switch for the signed-in person. Turning it on asks for
- * an hour. The browser timezone is saved with that hour and shown beside it.
+ * an hour. The browser timezone is saved with that hour and shown in that dialog.
  * Turning it off keeps the hour. Failure leaves the previous value.
  */
 export function MorningBriefSwitch({
@@ -122,9 +122,6 @@ export function MorningBriefSwitch({
           </span>
         </button>
       </div>
-      {current.enabled && current.timeZone ? (
-        <p className="text-right text-[0.75rem] text-muted">{current.timeZone}</p>
-      ) : null}
       {error && !picking ? (
         <p role="alert" className="max-w-48 text-right text-[0.8rem] text-muted">
           {error}

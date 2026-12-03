@@ -177,6 +177,7 @@ describe("migrations", () => {
     expect(byTable.get("morning_brief_send")?.sort()).toEqual([
       "created_at",
       "day",
+      "model_skip_reason",
       "model_skipped",
       "sent_at",
       "user_id",
