@@ -56,7 +56,26 @@ export interface SpaceDirectoryEntry {
   memberCount: number;
 }
 
-/** Lists only Spaces where the caller is a Member, in creation order. */
+/**
+ * Own Personal Space first, then createdAt ascending, then id ascending.
+ * Own means isPersonal and createdBy is this user. Another person's
+ * Personal Space stays with the other Spaces, in creation order.
+ */
+function spaceListOrder(userId: string) {
+  const ownPersonalFirst = sql`
+    case
+      when ${space.isPersonal} = true and ${space.createdBy} = ${userId} then 0
+      else 1
+    end
+  `;
+  return [asc(ownPersonalFirst), asc(space.createdAt), asc(space.id)] as const;
+}
+
+/**
+ * Lists only Spaces where the caller is a Member. The caller's own Personal
+ * Space (isPersonal and created by them) comes first, then createdAt
+ * ascending (oldest first), then id ascending.
+ */
 export async function listSpaces(
   db: OrbitDb,
   userId: string,
@@ -66,14 +85,16 @@ export async function listSpaces(
     .from(space)
     .innerJoin(spaceMember, eq(spaceMember.spaceId, space.id))
     .where(eq(spaceMember.userId, userId))
-    .orderBy(asc(space.createdAt), asc(space.id));
+    .orderBy(...spaceListOrder(userId));
 
   return rows.map((row) => row.space);
 }
 
 /**
  * Membership-scoped directory read model: each Space the Viewer belongs to,
- * with their role and the Space's total Member count, in creation order.
+ * with their role and the Space's total Member count. The Viewer's own
+ * Personal Space (isPersonal and created by them) comes first, then
+ * createdAt ascending (oldest first), then id ascending.
  */
 export async function listSpaceDirectoryEntries(
   db: OrbitDb,
@@ -100,7 +121,7 @@ export async function listSpaceDirectoryEntries(
         eq(spaceMember.userId, userId),
       ),
     )
-    .orderBy(asc(space.createdAt), asc(space.id));
+    .orderBy(...spaceListOrder(userId));
 }
 
 /** Gets a Space after confirming the caller is a Member of it. */
