@@ -181,4 +181,46 @@ describe("resolveEntrySpace", () => {
     const spaces = await testDb.select().from(space);
     expect(spaces).toHaveLength(1);
   });
+
+  it("returns a Personal Space when the user already belongs to an older Space", async () => {
+    const user = await createUser();
+    const ordinary = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: user.id,
+    });
+
+    const spaceId = await resolveEntrySpace(testDb, { userId: user.id });
+
+    const rows = await testDb.select().from(space).orderBy(space.createdAt);
+    const returned = rows.find((row) => row.id === spaceId);
+
+    expect(rows.filter((row) => row.isPersonal)).toHaveLength(1);
+    expect(spaceId).not.toBe(ordinary.space.id);
+    expect(returned).toMatchObject({
+      isPersonal: true,
+      name: PERSONAL_SPACE_NAME,
+      createdBy: user.id,
+    });
+    expect(rows.some((row) => row.id === ordinary.space.id)).toBe(true);
+  });
+
+  it("rejects when the user left their Personal Space and has no membership", async () => {
+    const user = await createUser();
+    const personal = await ensurePersonalSpace(testDb, { userId: user.id });
+    await testDb.delete(spaceMember).where(eq(spaceMember.userId, user.id));
+
+    await expect(
+      resolveEntrySpace(testDb, { userId: user.id }),
+    ).rejects.toThrow("No Space membership");
+
+    const spaces = await testDb.select().from(space);
+    expect(spaces).toHaveLength(1);
+    expect(spaces[0].id).toBe(personal.spaceId);
+
+    const members = await testDb
+      .select()
+      .from(spaceMember)
+      .where(eq(spaceMember.userId, user.id));
+    expect(members).toHaveLength(0);
+  });
 });

@@ -62,16 +62,18 @@ export async function ensurePersonalSpace(
 }
 
 /**
- * Resolves the caller's default Active Space id (first membership by creation
- * order), idempotently ensuring a Personal Space when they have none yet.
+ * Ensures the caller's Personal Space, then returns the first listed
+ * membership. That is their own Personal Space when they still belong to it.
+ * Throws when they have no membership, including when they already left
+ * Personal and were not added back.
  */
 export async function resolveEntrySpace(
   db: OrbitDb,
   input: EnsurePersonalSpaceInput,
 ): Promise<string> {
-  const spaces = await listSpaces(db, input.userId);
-  if (spaces[0]) return spaces[0].id;
+  await ensurePersonalSpace(db, input);
 
-  const ensured = await ensurePersonalSpace(db, input);
-  return ensured.spaceId;
+  const [entry] = await listSpaces(db, input.userId);
+  if (!entry) throw new Error("No Space membership");
+  return entry.id;
 }
