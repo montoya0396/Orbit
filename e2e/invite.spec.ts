@@ -180,6 +180,12 @@ test.describe("Invite accept and ShareBar management", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/2 people/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Invite" })).toHaveCount(0);
+
+    const spaceList = page.getByRole("navigation", { name: "Space list" });
+    const spaceLinks = spaceList.getByRole("link");
+    await expect(spaceLinks.nth(0)).toHaveText("Personal");
+    await expect(spaceLinks.nth(1)).toHaveText(spaceName);
+    await expect(page).toHaveURL(new RegExp(`/spaces/${spaceId}/upcoming$`));
   });
 
   test("expired Invite UX; resend then accept works", async ({

@@ -14,6 +14,7 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 - Do not invent a second path for a flow that already has one. The spec says which surface to use.
 - Morning brief model text is `writeMorningBriefMessage` in `lib/ai/morning-brief.ts` (Vercel AI Gateway, `AI_GATEWAY_API_KEY`). The email is `morningBriefEmail` and `sendMorningBriefEmail` in `lib/email/templates/morning-brief.ts`. Do not put those in `lib/services`: the authorization contract classifies every exported async function there.
 - Hourly Morning brief sending is `listEnabledMorningBriefUserIds` and `deliverMorningBrief` in `lib/services/morning-brief-delivery.ts`, called from `sendMorningBriefs` in `lib/inngest/send-morning-briefs.ts`. The saved-timezone hour is `hourInTimeZone` in `lib/calendar-date.ts`.
+- The sidebar Space list is `SidebarSpaces`. It calls `ensurePersonalSpace` before `listSpaces`. App layouts render in parallel, so the shell layout's ensure does not make that list wait.
 
 ## Schema
 

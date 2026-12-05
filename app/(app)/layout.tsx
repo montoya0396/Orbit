@@ -9,8 +9,9 @@ import { ensurePersonalSpace } from "@/lib/onboarding";
 
 /**
  * App shell session gate. The first full page load ensures the Personal
- * Space so the sidebar can list it. Client navigation does not run this
- * layout again, so pages re-check the session themselves.
+ * Space. Client navigation does not run this layout again, so pages
+ * re-check the session themselves. The sidebar list ensures again before
+ * it queries, because this layout and that list render in parallel.
  */
 export default async function AppLayout({
   children,
