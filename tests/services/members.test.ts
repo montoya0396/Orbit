@@ -342,6 +342,59 @@ describe("Member and Invite services", () => {
     ).resolves.toMatchObject({ userId: owner.id, role: "read-only" });
   });
 
+  it("refuses to transfer a Personal Space and leaves roles unchanged", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const editor = await createUser({ email: "editor@orbit.test" });
+    const stranger = await createUser({ email: "stranger@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: space.id,
+      userId: editor.id,
+      role: "editor",
+    });
+
+    await expect(
+      transferOwnership(testDb, {
+        userId: stranger.id,
+        spaceId: space.id,
+        targetUserId: editor.id,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_MEMBER" });
+    await expect(
+      transferOwnership(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        targetUserId: owner.id,
+      }),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_ROLE" });
+    await expect(
+      transferOwnership(testDb, {
+        userId: owner.id,
+        spaceId: space.id,
+        targetUserId: editor.id,
+      }),
+    ).rejects.toMatchObject({
+      code: "PERSONAL_SPACE",
+      message: "The Personal Space cannot be transferred",
+    });
+
+    const memberships = await testDb
+      .select({ userId: spaceMember.userId, role: spaceMember.role })
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, space.id));
+    expect(memberships).toHaveLength(2);
+    expect(memberships).toEqual(
+      expect.arrayContaining([
+        { userId: owner.id, role: "owner" },
+        { userId: editor.id, role: "editor" },
+      ]),
+    );
+  });
+
   it("guards leaving the last Space and leaving as Owner before transfer", async () => {
     const owner = await createUser({ email: "owner@orbit.test" });
     const member = await createUser({ email: "member@orbit.test" });

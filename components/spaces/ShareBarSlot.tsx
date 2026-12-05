@@ -10,6 +10,8 @@ interface ShareBarSlotProps {
   canManageMembers: boolean;
   viewerUserId: string;
   reminder: ShareBarReminderPreference;
+  /** Hides Transfer ownership in the People dialog when the Active Space is Personal. */
+  isPersonal?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function ShareBarSlot({
   canManageMembers,
   viewerUserId,
   reminder,
+  isPersonal = false,
 }: ShareBarSlotProps) {
   return (
     <ShareBar
@@ -31,6 +34,7 @@ export function ShareBarSlot({
       canManageMembers={canManageMembers}
       viewerUserId={viewerUserId}
       reminder={reminder}
+      isPersonal={isPersonal}
     />
   );
 }
