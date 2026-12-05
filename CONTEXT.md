@@ -15,7 +15,7 @@ The container that owns members, sections, and permissions. The only share and p
 _Avoid_: Household (as the container name), Workspace, Project, Account
 
 **Personal Space**:
-The default Space created for a user on first login, with system sections Daily and Monthlies already present. Private until others are invited. Cannot be renamed or deleted. Users may also create additional Spaces (for example Home); the creator becomes Owner.
+The default Space created for a user on first verified entry, even when the user already belongs to a Space, with system sections Daily and Monthlies already present. It is listed before every other Space they belong to. Private until others are invited. It cannot be renamed, deleted, or transferred, so its creator cannot leave it. Users may still create additional Spaces (for example Home); the creator becomes Owner.
 _Avoid_: Default workspace, home account
 
 **Active Space**:
@@ -31,14 +31,14 @@ A pending offer to join a Space at a given role, addressed by email. Becomes a M
 _Avoid_: Pending member, guest, share link (email invites only, not link membership)
 
 **Owner** / **Editor** / **Read-only**:
-Space-level roles. All sections in a Space inherit the member's role. Read-only is view-only (no complete/reopen/create/edit/delete). Editor mutates content and custom Sections, including permanently deleting Tasks, Monthlies, and Notes after a one-step confirmation. Owner alone invites, changes roles, removes Members, and transfers ownership. A Space has a single Owner at a time.
+Space-level roles. All sections in a Space inherit the member's role. Read-only is view-only (no complete/reopen/create/edit/delete). Editor mutates content and custom Sections, including permanently deleting Tasks, Monthlies, and Notes after a one-step confirmation. Owner alone invites, changes roles, removes Members, and transfers ownership of a non-Personal Space. Invites, role changes, and removal still apply to a Personal Space. A Space has a single Owner at a time.
 
 **Viewer**:
 The Member currently viewing the Active Space. Each request resolves exactly one Viewer for that Space, carrying the Member's role and its derived capabilities: mutate content (editor or owner) and manage members (owner). A read-only Viewer sees every view with mutations disabled.
 _Avoid_: Session user, current user, visitor
 
 **Ownership transfer**:
-Owner action that makes another Member the Owner; the former Owner becomes an Editor (unless removed). Required before an Owner can leave a Space that still has other Members. An Owner-only Space must be deleted instead of left ownerless.
+Owner action that makes another Member the Owner; the former Owner becomes an Editor (unless removed). It does not apply to a Personal Space. Required before an Owner can leave a non-Personal Space that still has other Members. An Owner-only Space must be deleted instead of left ownerless.
 
 
 **Assignee**:
