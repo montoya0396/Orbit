@@ -45,6 +45,8 @@ interface ShareBarProps {
   viewerUserId: string;
   /** Saved Reminder preference from the Active Space layout. */
   reminder: ShareBarReminderPreference;
+  /** Hides Transfer ownership when the Active Space is Personal. */
+  isPersonal?: boolean;
 }
 
 type ManageDialog =
@@ -79,7 +81,8 @@ type InviteRole = (typeof INVITE_ROLES)[number]["value"];
  * Bottom-of-panel share surface for the Active Space. Shows member avatars,
  * opens a People dialog for everyone, and gives every Member Reminders and
  * Activity. Activity loads when the dialog opens and is not part of the
- * layout query. Owners also get invite / role / transfer / remove controls.
+ * layout query. Owners also get invite, role, transfer, and remove controls.
+ * Transfer ownership is omitted when the Active Space is Personal.
  * Pending Invites load via Server Action only when the Owner opens People.
  */
 export function ShareBar({
@@ -88,6 +91,7 @@ export function ShareBar({
   canManageMembers,
   viewerUserId,
   reminder,
+  isPersonal = false,
 }: ShareBarProps) {
   const [dialog, setDialog] = useState<ManageDialog>(null);
   const [reminderPrefs, setReminderPrefs] = useState(reminder);
@@ -157,6 +161,7 @@ export function ShareBar({
           spaceId={spaceId}
           members={members}
           canManageMembers={canManageMembers}
+          isPersonal={isPersonal}
           viewerUserId={viewerUserId}
           onClose={() => setDialog(null)}
           onInvite={() => setDialog({ type: "invite" })}
@@ -295,6 +300,7 @@ interface PeopleDialogProps {
   spaceId: string;
   members: ShareBarMember[];
   canManageMembers: boolean;
+  isPersonal: boolean;
   viewerUserId: string;
   onClose: () => void;
   onInvite: () => void;
@@ -308,6 +314,7 @@ function PeopleDialog({
   spaceId,
   members,
   canManageMembers,
+  isPersonal,
   viewerUserId,
   onClose,
   onInvite,
@@ -408,10 +415,14 @@ function PeopleDialog({
                         },
                       ]
                     : []),
-                  {
-                    label: "Transfer ownership",
-                    onSelect: () => onTransfer(member),
-                  },
+                  ...(isPersonal
+                    ? []
+                    : [
+                        {
+                          label: "Transfer ownership",
+                          onSelect: () => onTransfer(member),
+                        },
+                      ]),
                   {
                     label: "Remove",
                     onSelect: () => onRemove(member),

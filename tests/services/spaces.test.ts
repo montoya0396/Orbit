@@ -184,6 +184,84 @@ describe("Space services", () => {
     ]);
   });
 
+  it("lists the caller's newer Personal Space before an older Space they belong to", async () => {
+    const caller = await createUser({ email: "caller@orbit.test" });
+    const { space: ordinary } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: caller.id,
+    });
+    const { space: personal } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: caller.id,
+      isPersonal: true,
+    });
+    expect(personal.createdAt.getTime()).toBeGreaterThan(
+      ordinary.createdAt.getTime(),
+    );
+
+    const spaces = await listSpaces(testDb, caller.id);
+    const directory = await listSpaceDirectoryEntries(testDb, caller.id);
+
+    expect({
+      spaces: spaces.map((row) => ({ id: row.id, isPersonal: row.isPersonal })),
+      directory: directory.map((row) => ({
+        id: row.id,
+        isPersonal: row.isPersonal,
+      })),
+    }).toEqual({
+      spaces: [
+        { id: personal.id, isPersonal: true },
+        { id: ordinary.id, isPersonal: false },
+      ],
+      directory: [
+        { id: personal.id, isPersonal: true },
+        { id: ordinary.id, isPersonal: false },
+      ],
+    });
+  });
+
+  it("keeps someone else's newer Personal Space in creation order", async () => {
+    const caller = await createUser({ email: "caller@orbit.test" });
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const { space: ordinary } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: caller.id,
+    });
+    const { space: personal } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: personal.id,
+      userId: caller.id,
+      role: "read-only",
+    });
+    expect(personal.createdAt.getTime()).toBeGreaterThan(
+      ordinary.createdAt.getTime(),
+    );
+
+    const spaces = await listSpaces(testDb, caller.id);
+    const directory = await listSpaceDirectoryEntries(testDb, caller.id);
+
+    expect({
+      spaces: spaces.map((row) => ({ id: row.id, isPersonal: row.isPersonal })),
+      directory: directory.map((row) => ({
+        id: row.id,
+        isPersonal: row.isPersonal,
+      })),
+    }).toEqual({
+      spaces: [
+        { id: ordinary.id, isPersonal: false },
+        { id: personal.id, isPersonal: true },
+      ],
+      directory: [
+        { id: ordinary.id, isPersonal: false },
+        { id: personal.id, isPersonal: true },
+      ],
+    });
+  });
+
   it("gets a Space for a Member and denies a non-member", async () => {
     const owner = await createUser({ email: "owner@orbit.test" });
     const stranger = await createUser({ email: "stranger@orbit.test" });

@@ -31,7 +31,8 @@ export type MemberErrorCode =
   | "LAST_SPACE"
   | "MEMBER_NOT_FOUND"
   | "OWNER_CANNOT_LEAVE"
-  | "OWNERSHIP_TRANSFER_REQUIRED";
+  | "OWNERSHIP_TRANSFER_REQUIRED"
+  | "PERSONAL_SPACE";
 
 export class MemberError extends DomainError<MemberErrorCode> {
   readonly name = "MemberError";
@@ -485,7 +486,10 @@ export async function removeMember(
   return removed;
 }
 
-/** Transfers ownership and demotes the former Owner to Editor atomically. */
+/**
+ * Transfers ownership and demotes the former Owner to Editor atomically.
+ * The Personal Space cannot be transferred.
+ */
 export async function transferOwnership(
   db: OrbitDb,
   input: MemberTargetInput,
@@ -497,6 +501,18 @@ export async function transferOwnership(
     );
   }
   await requireMembership(db, { ...input, minimumRole: "owner" });
+
+  const [currentSpace] = await db
+    .select({ isPersonal: space.isPersonal })
+    .from(space)
+    .where(eq(space.id, input.spaceId))
+    .limit(1);
+  if (currentSpace?.isPersonal) {
+    throw new MemberError(
+      "PERSONAL_SPACE",
+      "The Personal Space cannot be transferred",
+    );
+  }
 
   return db.transaction(async (tx) => {
     const members = await tx
@@ -679,7 +695,7 @@ async function findInviteSpaceId(db: OrbitDb, inviteId: string): Promise<string>
 function withoutInviteDigest(
   row: typeof invite.$inferSelect,
 ): InvitePublicView {
-  const { tokenDigest: _digest, ...view } = row;
+  const { tokenDigest, ...view } = row;
   return view;
 }
 

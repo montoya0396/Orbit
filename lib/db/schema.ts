@@ -176,7 +176,7 @@ export const space = pgTable(
     updatedAt,
   },
   (t) => [
-    // A user gets exactly one Personal Space, created on first login. Extra
+    // One Personal Space per creator, created at verified sign-in. Extra
     // Spaces they create are not personal, so they are outside this index.
     uniqueIndex("space_personal_creator_unique")
       .on(t.createdBy)

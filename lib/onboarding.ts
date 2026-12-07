@@ -34,8 +34,10 @@ async function findPersonalSpaceId(
 }
 
 /**
- * Gives a user their Personal Space with Daily and Monthlies on first verified
- * login (spec §4). Safe to call on every request: a user has at most one.
+ * Gives a user their Personal Space with Daily and Monthlies when a verified
+ * session is created (spec §4). A user has at most one: a later call returns
+ * the existing Space, and a concurrent create adopts the row the unique index
+ * kept.
  */
 export async function ensurePersonalSpace(
   db: OrbitDb,
@@ -62,16 +64,15 @@ export async function ensurePersonalSpace(
 }
 
 /**
- * Resolves the caller's default Active Space id (first membership by creation
- * order), idempotently ensuring a Personal Space when they have none yet.
+ * Returns the first listed membership. Under list order that is the user's
+ * own Personal Space when they still belong to it. Throws when they have no
+ * membership.
  */
 export async function resolveEntrySpace(
   db: OrbitDb,
-  input: EnsurePersonalSpaceInput,
+  userId: string,
 ): Promise<string> {
-  const spaces = await listSpaces(db, input.userId);
-  if (spaces[0]) return spaces[0].id;
-
-  const ensured = await ensurePersonalSpace(db, input);
-  return ensured.spaceId;
+  const [entry] = await listSpaces(db, userId);
+  if (!entry) throw new Error("No Space membership");
+  return entry.id;
 }

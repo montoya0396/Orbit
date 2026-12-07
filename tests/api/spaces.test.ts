@@ -108,7 +108,15 @@ describe("Spaces API", () => {
         timezone: "America/Chicago",
       }),
     );
-    const second = await responseJson<SpaceBody>(secondCreateResponse);
+    expect(secondCreateResponse.status).toBe(201);
+    const second = await responseJson<SpaceBody & { isPersonal: boolean }>(
+      secondCreateResponse,
+    );
+    expect(second).toMatchObject({
+      name: "Second Space",
+      timezone: "America/Chicago",
+      isPersonal: false,
+    });
 
     const deleteResponse = await deleteSpaceRoute(
       new Request(`http://localhost/api/v1/spaces/${created.id}`, {
@@ -156,6 +164,43 @@ describe("Spaces API", () => {
     await expect(responseJson<SpaceBody[]>(outsiderResponse)).resolves.toEqual(
       [],
     );
+  });
+
+  it("lists the caller's Personal Space before an older ordinary Space", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const { space: ordinary } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: owner.id,
+    });
+    const { space: personal } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    expect(personal.createdAt.getTime()).toBeGreaterThan(
+      ordinary.createdAt.getTime(),
+    );
+
+    authenticateAs(owner.id);
+    const response = await listSpacesRoute(
+      new Request("http://localhost/api/v1/spaces"),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(
+      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(response),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        id: personal.id,
+        name: "Personal",
+        isPersonal: true,
+      }),
+      expect.objectContaining({
+        id: ordinary.id,
+        name: "Home",
+        isPersonal: false,
+      }),
+    ]);
   });
 
   it("maps non-member and non-Owner mutations through the API boundary", async () => {
@@ -284,17 +329,17 @@ describe("Spaces API", () => {
 
   it("maps the last-Space guard to a conflict response", async () => {
     const owner = await createUser();
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Only Space",
+      ownerUserId: owner.id,
+    });
     authenticateAs(owner.id);
-    const createResponse = await createSpaceRoute(
-      jsonRequest("/api/v1/spaces", { name: "Only Space" }),
-    );
-    const created = await responseJson<SpaceBody>(createResponse);
 
     const deleteResponse = await deleteSpaceRoute(
-      new Request(`http://localhost/api/v1/spaces/${created.id}`, {
+      new Request(`http://localhost/api/v1/spaces/${space.id}`, {
         method: "DELETE",
       }),
-      routeContext(created.id),
+      routeContext(space.id),
     );
 
     expect(deleteResponse.status).toBe(409);

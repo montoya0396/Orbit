@@ -329,6 +329,49 @@ describe("Members and Invites API", () => {
     );
   });
 
+  it("rejects transferring ownership of a Personal Space", async () => {
+    const owner = await createUser({ email: "personal-owner@orbit.test" });
+    const editor = await createUser({ email: "personal-editor@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: space.id,
+      userId: editor.id,
+      role: "editor",
+    });
+    authenticateAs(owner.id);
+
+    const transferResponse = await transferOwnershipRoute(
+      new Request(
+        `http://localhost/api/v1/spaces/${space.id}/members/${editor.id}/transfer`,
+        { method: "POST" },
+      ),
+      memberContext(space.id, editor.id),
+    );
+
+    expect(transferResponse.status).toBe(409);
+    await expect(responseJson<ErrorBody>(transferResponse)).resolves.toMatchObject({
+      error: {
+        code: "PERSONAL_SPACE",
+        message: "The Personal Space cannot be transferred",
+      },
+    });
+
+    const members = await testDb
+      .select({ userId: spaceMember.userId, role: spaceMember.role })
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, space.id));
+    expect(members).toEqual(
+      expect.arrayContaining([
+        { userId: owner.id, role: "owner" },
+        { userId: editor.id, role: "editor" },
+      ]),
+    );
+  });
+
   it("allows Member reads but rejects non-Owner operations and non-member access", async () => {
     const { editor, outsider, owner, readOnly, space } = await seedSpace();
     authenticateAs(readOnly.id);

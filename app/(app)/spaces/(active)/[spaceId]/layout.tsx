@@ -41,6 +41,7 @@ export default async function SpaceRouteLayout({
             canManageMembers={viewer.can.manageMembers}
             viewerUserId={viewer.userId}
             reminder={reminder}
+            isPersonal={viewer.space.isPersonal}
           />
         }
       >

@@ -21,7 +21,8 @@ import {
  * Spaces directory + create-Space UI: Browse all, membership-scoped rows,
  * filter, Open, in-place sidebar creation, and deep link on /spaces/all.
  * Also covers Space/Section rename and delete from the directory and
- * Section panel header, and the Morning brief switch.
+ * Section panel header, the Morning brief switch, and Personal Space
+ * appearing when a household URL is opened directly.
  */
 
 let ownerApi: APIRequestContext;
@@ -36,11 +37,7 @@ test.beforeAll(async ({ request }) => {
     extraHTTPHeaders: { cookie: cookieHeader(ownerSession) },
   });
 
-  // Onboarding runs in the web app: /spaces ensures the Personal Space.
-  await request.get("/spaces", {
-    headers: { cookie: cookieHeader(ownerSession) },
-  });
-
+  // The Personal Space is created when sign-in creates the session.
   const spaces = await ownerApi.get("/api/v1/spaces");
   const list = (await spaces.json()) as Array<{ id: string; name: string }>;
   personalSpaceId = list[0].id;
@@ -109,13 +106,19 @@ test.describe("Spaces directory and creation", () => {
     await authenticatePage(page, memberSession);
     await page.goto("/spaces/all");
 
-    const personalRow = directoryRow(page, "Personal");
-    await expect(personalRow).toHaveCount(1);
+    const personalRows = directoryRow(page, "Personal");
+    await expect(personalRows).toHaveCount(2);
+
+    const ownPersonal = personalRows.nth(0);
     await expect(
-      personalRow.getByRole("heading", { name: "Personal", exact: true }),
+      ownPersonal.getByRole("heading", { name: "Personal", exact: true }),
     ).toBeVisible();
-    await expect(personalRow.getByText(/Read-only/)).toBeVisible();
-    await expect(personalRow.getByText(/2 Members/)).toBeVisible();
+    await expect(ownPersonal.getByText("Owner", { exact: true })).toBeVisible();
+    await expect(ownPersonal.getByText("1 Member", { exact: true })).toBeVisible();
+
+    const sharedPersonal = personalRows.nth(1);
+    await expect(sharedPersonal.getByText("Read-only", { exact: true })).toBeVisible();
+    await expect(sharedPersonal.getByText("2 Members", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: `Private ${runSuffix()}`, exact: true }),
     ).toHaveCount(0);
@@ -226,6 +229,43 @@ test.describe("Spaces directory and creation", () => {
     await expect(
       page.getByRole("heading", { name: "Spaces", exact: true }),
     ).toBeVisible();
+  });
+});
+
+test.describe("Personal Space from a direct Space URL", () => {
+  test("lists Personal before the household and stays on that Upcoming", async ({
+    page,
+    request,
+  }) => {
+    const householdName = `Direct Household ${runSuffix()}`;
+    const created = await ownerApi.post("/api/v1/spaces", {
+      data: { name: householdName },
+    });
+    expect(created.status()).toBe(201);
+    const householdId = ((await created.json()) as { id: string }).id;
+
+    const subject = await createVerifiedUser(request, "Direct Household Subject");
+    const subjectSession = await signIn(request, subject);
+    await addMemberReadOnly(
+      request,
+      ownerSession,
+      householdId,
+      subject,
+      subjectSession,
+    );
+
+    // The Personal Space comes from sign-in. This visit checks that a direct
+    // household URL lists Personal first and stays on that Upcoming.
+    await authenticatePage(page, subjectSession);
+    await page.goto(`/spaces/${householdId}/upcoming`);
+
+    const spaceList = page.getByRole("navigation", { name: "Space list" });
+    const spaceLinks = spaceList.getByRole("link");
+    await expect(spaceLinks.nth(0)).toHaveText("Personal");
+    await expect(spaceLinks.nth(1)).toHaveText(householdName);
+    await expect(page).toHaveURL(
+      new RegExp(`/spaces/${householdId}/upcoming$`),
+    );
   });
 });
 

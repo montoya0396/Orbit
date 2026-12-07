@@ -319,6 +319,7 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 
 | Constraint | Rule it protects |
 | --- | --- |
+| `space_personal_creator_unique` | Partial unique index on `created_by` where `is_personal` - one Personal Space per `created_by` |
 | `space_member_single_owner_unique` | Partial unique index on `space_id where role = 'owner'` — one Owner per Space |
 | `space_member_space_user_unique` | A user joins a Space once |
 | `section_space_system_kind_unique` | Partial unique index on `(space_id, kind) where is_system` — exactly one Daily and one Monthlies |
