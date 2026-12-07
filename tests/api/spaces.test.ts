@@ -1,6 +1,6 @@
 import "../setup/api-mocks";
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   DELETE as deleteSpaceRoute,
@@ -26,14 +26,6 @@ import {
 import { getSessionMock } from "../setup/api-mocks";
 import { testDb } from "../setup/db";
 import { createUser } from "../setup/fixtures";
-
-// Route handlers call readCreatorTimeZone, which reads next/headers cookies().
-// These tests invoke the handler directly, outside a Next request scope.
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get: () => undefined,
-  }),
-}));
 
 interface SpaceBody {
   id: string;
@@ -82,20 +74,8 @@ describe("Spaces API", () => {
       new Request("http://localhost/api/v1/spaces"),
     );
     expect(listResponse.status).toBe(200);
-    await expect(
-      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(listResponse),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        name: "Personal",
-        isPersonal: true,
-        timezone: "UTC",
-      }),
-      expect.objectContaining({
-        id: created.id,
-        name: "Home",
-        timezone: "UTC",
-        isPersonal: false,
-      }),
+    await expect(responseJson<SpaceBody[]>(listResponse)).resolves.toEqual([
+      expect.objectContaining({ id: created.id, name: "Home" }),
     ]);
 
     const getResponse = await getSpaceRoute(
@@ -150,19 +130,8 @@ describe("Spaces API", () => {
     const remaining = await listSpacesRoute(
       new Request("http://localhost/api/v1/spaces"),
     );
-    await expect(
-      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(remaining),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        name: "Personal",
-        isPersonal: true,
-        timezone: "UTC",
-      }),
-      expect.objectContaining({
-        id: second.id,
-        name: "Second Space",
-        timezone: "America/Chicago",
-      }),
+    await expect(responseJson<SpaceBody[]>(remaining)).resolves.toEqual([
+      expect.objectContaining({ id: second.id, name: "Second Space" }),
     ]);
   });
 
@@ -184,36 +153,17 @@ describe("Spaces API", () => {
     const memberResponse = await listSpacesRoute(
       new Request("http://localhost/api/v1/spaces"),
     );
-    await expect(
-      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(memberResponse),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        name: "Personal",
-        isPersonal: true,
-        timezone: "UTC",
-      }),
-      expect.objectContaining({
-        id: space.id,
-        name: "Shared",
-        isPersonal: false,
-      }),
+    await expect(responseJson<SpaceBody[]>(memberResponse)).resolves.toEqual([
+      expect.objectContaining({ id: space.id, name: "Shared" }),
     ]);
 
     authenticateAs(outsider.id);
     const outsiderResponse = await listSpacesRoute(
       new Request("http://localhost/api/v1/spaces"),
     );
-    await expect(
-      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(
-        outsiderResponse,
-      ),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        name: "Personal",
-        isPersonal: true,
-        timezone: "UTC",
-      }),
-    ]);
+    await expect(responseJson<SpaceBody[]>(outsiderResponse)).resolves.toEqual(
+      [],
+    );
   });
 
   it("lists the caller's Personal Space before an older ordinary Space", async () => {
@@ -396,49 +346,6 @@ describe("Spaces API", () => {
     await expect(responseJson<ErrorBody>(deleteResponse)).resolves.toMatchObject({
       error: { code: "LAST_SPACE" },
     });
-  });
-
-  it("deletes an ordinary Space after create has ensured Personal", async () => {
-    const owner = await createUser();
-    authenticateAs(owner.id);
-    const createResponse = await createSpaceRoute(
-      jsonRequest("/api/v1/spaces", {
-        name: "Only Space",
-        timezone: "America/Chicago",
-      }),
-    );
-    expect(createResponse.status).toBe(201);
-    const created = await responseJson<SpaceBody & { isPersonal: boolean }>(
-      createResponse,
-    );
-    expect(created).toMatchObject({
-      name: "Only Space",
-      timezone: "America/Chicago",
-      isPersonal: false,
-    });
-
-    const deleteResponse = await deleteSpaceRoute(
-      new Request(`http://localhost/api/v1/spaces/${created.id}`, {
-        method: "DELETE",
-      }),
-      routeContext(created.id),
-    );
-
-    expect(deleteResponse.status).toBe(204);
-    expect(await deleteResponse.text()).toBe("");
-
-    const remaining = await listSpacesRoute(
-      new Request("http://localhost/api/v1/spaces"),
-    );
-    await expect(
-      responseJson<Array<SpaceBody & { isPersonal: boolean }>>(remaining),
-    ).resolves.toEqual([
-      expect.objectContaining({
-        name: "Personal",
-        isPersonal: true,
-        timezone: "UTC",
-      }),
-    ]);
   });
 
   it("maps Personal Space delete to a conflict response", async () => {

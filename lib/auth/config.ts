@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 
 import { getDb, schema } from "@/lib/db/client";
@@ -11,6 +12,8 @@ import {
 import { requireEnv } from "@/lib/env";
 import { getConfiguredOAuthProviderIds } from "@/lib/auth/oauth";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
+import { ensurePersonalSpace } from "@/lib/onboarding";
+import { TIMEZONE_COOKIE, normalizeTimeZone } from "@/lib/timezone";
 
 // Better Auth degrades quietly when these are missing: an unset secret falls
 // back to a published default outside production, and an unset base URL takes
@@ -30,6 +33,18 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const microsoftClientId = process.env.MICROSOFT_CLIENT_ID;
 const microsoftClientSecret = process.env.MICROSOFT_CLIENT_SECRET;
+
+/**
+ * Database hooks receive the dispatch context, which carries request headers
+ * but not `getCookie` (that exists only on the inner handler context).
+ */
+function timeZoneCookie(
+  context: { headers?: Headers; request?: Request } | null,
+): string | undefined {
+  const header =
+    context?.headers?.get("cookie") ?? context?.request?.headers.get("cookie");
+  return header ? parseCookies(header).get(TIMEZONE_COOKIE) : undefined;
+}
 
 export const auth = betterAuth({
   baseURL,
@@ -85,6 +100,18 @@ export const auth = betterAuth({
           if (data.providerId === "credential" || !context) return;
           await context.context.internalAdapter.updateUser(data.userId, {
             emailVerified: true,
+          });
+        },
+      },
+    },
+    // A failed ensure blocks this sign-in. The next sign-in runs the hook again.
+    // Sessions exist only for verified users, so this does not check verification.
+    session: {
+      create: {
+        before: async (session, context) => {
+          await ensurePersonalSpace(getDb(), {
+            userId: session.userId,
+            timezone: normalizeTimeZone(timeZoneCookie(context)),
           });
         },
       },

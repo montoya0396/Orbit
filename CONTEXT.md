@@ -15,7 +15,7 @@ The container that owns members, sections, and permissions. The only share and p
 _Avoid_: Household (as the container name), Workspace, Project, Account
 
 **Personal Space**:
-The default Space created for a user on first verified entry, even when the user already belongs to a Space, with system sections Daily and Monthlies already present. It is listed before every other Space they belong to. Private until others are invited. It cannot be renamed, deleted, or transferred, so its creator cannot leave it. Users may still create additional Spaces (for example Home); the creator becomes Owner.
+The default Space created when the user first signs in verified, even when the user already belongs to a Space, with system sections Daily and Monthlies already present. It is listed before every other Space they belong to. Private until others are invited. It cannot be renamed, deleted, or transferred, so its creator cannot leave it. Users may still create additional Spaces (for example Home); the creator becomes Owner.
 _Avoid_: Default workspace, home account
 
 **Active Space**:
@@ -38,7 +38,7 @@ The Member currently viewing the Active Space. Each request resolves exactly one
 _Avoid_: Session user, current user, visitor
 
 **Ownership transfer**:
-Owner action that makes another Member the Owner; the former Owner becomes an Editor (unless removed). It does not apply to a Personal Space. Required before an Owner can leave a non-Personal Space that still has other Members. An Owner-only Space must be deleted instead of left ownerless.
+Owner action that makes another Member the Owner; the former Owner becomes an Editor (unless removed). It does not apply to a Personal Space. Required before an Owner can leave a non-Personal Space that still has other Members. A non-Personal Space with only the Owner must be deleted instead of left ownerless.
 
 
 **Assignee**:

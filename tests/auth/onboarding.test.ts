@@ -90,6 +90,44 @@ describe("ensurePersonalSpace", () => {
     expect(sections).toHaveLength(2);
   });
 
+  it("returns the same Space when two creates race", async () => {
+    const user = await createUser();
+
+    const [first, second] = await Promise.all([
+      ensurePersonalSpace(testDb, {
+        userId: user.id,
+        timezone: "America/Chicago",
+      }),
+      ensurePersonalSpace(testDb, {
+        userId: user.id,
+        timezone: "Europe/Berlin",
+      }),
+    ]);
+
+    expect(first.spaceId).toBe(second.spaceId);
+
+    const spaces = await testDb.select().from(space);
+    expect(spaces).toHaveLength(1);
+
+    const sections = await testDb
+      .select()
+      .from(section)
+      .where(eq(section.spaceId, first.spaceId));
+    expect(sections).toHaveLength(2);
+    expect(sections.every((row) => row.isSystem)).toBe(true);
+    expect(sections.map((row) => row.kind).sort()).toEqual([
+      "daily",
+      "monthlies",
+    ]);
+
+    const members = await testDb
+      .select()
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, first.spaceId));
+    expect(members).toHaveLength(1);
+    expect(members[0]).toMatchObject({ userId: user.id, role: "owner" });
+  });
+
   it("keeps the extra Spaces a user creates out of the way", async () => {
     const user = await createUser();
     const personal = await ensurePersonalSpace(testDb, { userId: user.id });
@@ -141,77 +179,46 @@ describe("resolveEntrySpace", () => {
   beforeAll(migrateTestDb);
   beforeEach(truncateAll);
 
-  it("returns the Personal Space id for a first-time user", async () => {
+  it("returns the user's own Personal Space when an older Space exists", async () => {
     const user = await createUser();
-
-    const spaceId = await resolveEntrySpace(testDb, {
-      userId: user.id,
-      timezone: "America/Chicago",
-    });
-
-    const [created] = await testDb
-      .select()
-      .from(space)
-      .where(eq(space.id, spaceId));
-    expect(created.name).toBe(PERSONAL_SPACE_NAME);
-    expect(created.isPersonal).toBe(true);
-  });
-
-  it("returns the default Space when the user already has memberships", async () => {
-    const user = await createUser();
-    const personal = await ensurePersonalSpace(testDb, { userId: user.id });
-    const home = await createSpaceWithSystemSections(testDb, {
+    const older = await createSpaceWithSystemSections(testDb, {
       name: "Home",
       ownerUserId: user.id,
     });
+    const personal = await ensurePersonalSpace(testDb, { userId: user.id });
+    expect(personal.spaceId).not.toBe(older.space.id);
+    expect(personal.created).toBe(true);
 
-    const spaceId = await resolveEntrySpace(testDb, { userId: user.id });
+    const spaceId = await resolveEntrySpace(testDb, user.id);
 
     expect(spaceId).toBe(personal.spaceId);
-    expect(spaceId).not.toBe(home.space.id);
-  });
-
-  it("does not create a second Personal Space on repeat calls", async () => {
-    const user = await createUser();
-
-    const first = await resolveEntrySpace(testDb, { userId: user.id });
-    const second = await resolveEntrySpace(testDb, { userId: user.id });
-
-    expect(second).toBe(first);
-    const spaces = await testDb.select().from(space);
-    expect(spaces).toHaveLength(1);
-  });
-
-  it("returns a Personal Space when the user already belongs to an older Space", async () => {
-    const user = await createUser();
-    const ordinary = await createSpaceWithSystemSections(testDb, {
-      name: "Home",
-      ownerUserId: user.id,
-    });
-
-    const spaceId = await resolveEntrySpace(testDb, { userId: user.id });
-
-    const rows = await testDb.select().from(space).orderBy(space.createdAt);
-    const returned = rows.find((row) => row.id === spaceId);
-
-    expect(rows.filter((row) => row.isPersonal)).toHaveLength(1);
-    expect(spaceId).not.toBe(ordinary.space.id);
-    expect(returned).toMatchObject({
+    const rows = await testDb.select().from(space);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.id === spaceId)).toMatchObject({
       isPersonal: true,
       name: PERSONAL_SPACE_NAME,
       createdBy: user.id,
     });
-    expect(rows.some((row) => row.id === ordinary.space.id)).toBe(true);
   });
 
-  it("rejects when the user left their Personal Space and has no membership", async () => {
+  it("throws when the user has no Space membership", async () => {
+    const user = await createUser();
+
+    await expect(resolveEntrySpace(testDb, user.id)).rejects.toThrow(
+      "No Space membership",
+    );
+
+    expect(await testDb.select().from(space)).toHaveLength(0);
+  });
+
+  it("throws when the user left their Personal Space and does not recreate it", async () => {
     const user = await createUser();
     const personal = await ensurePersonalSpace(testDb, { userId: user.id });
     await testDb.delete(spaceMember).where(eq(spaceMember.userId, user.id));
 
-    await expect(
-      resolveEntrySpace(testDb, { userId: user.id }),
-    ).rejects.toThrow("No Space membership");
+    await expect(resolveEntrySpace(testDb, user.id)).rejects.toThrow(
+      "No Space membership",
+    );
 
     const spaces = await testDb.select().from(space);
     expect(spaces).toHaveLength(1);

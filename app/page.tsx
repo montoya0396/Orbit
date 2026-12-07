@@ -13,7 +13,7 @@ import {
   verifyEmailPath,
   withContinuation,
 } from "@/lib/auth/paths";
-import { getAppSession, readCreatorTimeZone } from "@/lib/auth/session";
+import { getAppSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { resolveEntrySpace } from "@/lib/onboarding";
 import { spaceSectionPath } from "@/lib/spaces/paths";
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
 /**
  * Public marketing entry at `/`. Guests and verified sessions both see the
  * marketing landing; verified CTAs enter the app via resolveEntrySpace → Upcoming.
- * Invite continuations still redirect after onboarding. Unverified sessions go
- * to email verification.
+ * Invite continuations still redirect. Unverified sessions go to email
+ * verification.
  */
 export default async function HomePage({
   searchParams,
@@ -69,10 +69,7 @@ export default async function HomePage({
     );
   }
 
-  const spaceId = await resolveEntrySpace(getDb(), {
-    userId: access.session.user.id,
-    timezone: await readCreatorTimeZone(),
-  });
+  const spaceId = await resolveEntrySpace(getDb(), access.session.user.id);
   if (continuation) redirect(continuation);
 
   return (

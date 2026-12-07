@@ -8,9 +8,9 @@ const SAFE_ZONE = /^[A-Za-z0-9_+\-/]+$/;
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 /**
- * Records the browser zone so the first authenticated request can stamp it on
- * the Personal Space it creates (ADR 0003). Rendered on the auth pages, which
- * every new user passes through before the app shell.
+ * Records the browser zone so session creation can stamp it on the Personal
+ * Space (ADR 0003). Rendered on the auth pages, which every new user passes
+ * through before a verified session exists.
  */
 export function TimeZoneCookie() {
   useEffect(() => {

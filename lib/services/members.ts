@@ -695,7 +695,7 @@ async function findInviteSpaceId(db: OrbitDb, inviteId: string): Promise<string>
 function withoutInviteDigest(
   row: typeof invite.$inferSelect,
 ): InvitePublicView {
-  const { tokenDigest: _digest, ...view } = row;
+  const { tokenDigest, ...view } = row;
   return view;
 }
 

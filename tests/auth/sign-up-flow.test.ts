@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveAppAccess } from "@/lib/auth/access";
 import { APP_PATH, VERIFY_EMAIL_PATH } from "@/lib/auth/paths";
-import { section, session, user } from "@/lib/db/schema";
+import { section, session, space, spaceMember, user } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email/mailer";
-import { ensurePersonalSpace } from "@/lib/onboarding";
+import { TIMEZONE_COOKIE } from "@/lib/timezone";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 
@@ -57,6 +57,19 @@ async function countSessions(userId: string): Promise<number> {
     .from(session)
     .where(eq(session.userId, userId));
   return rows.length;
+}
+
+async function personalSpaces(userId: string) {
+  return testDb
+    .select()
+    .from(space)
+    .where(and(eq(space.createdBy, userId), eq(space.isPersonal, true)));
+}
+
+async function verificationToken(): Promise<string> {
+  const token = new URL(lastEmailedUrl()).searchParams.get("token");
+  if (!token) throw new Error("No verification token in email");
+  return token;
 }
 
 describe("email/password sign-up", () => {
@@ -114,31 +127,90 @@ describe("email/password sign-up", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("opens the app and onboards a Personal Space once the link is used", async () => {
+  it("creates one Personal Space when verification signs the user in", async () => {
     await auth.api.signUpEmail({ body: CREDENTIALS });
-    const token = new URL(lastEmailedUrl()).searchParams.get("token");
-    expect(token).toBeTruthy();
+    const pending = await readUser(CREDENTIALS.email);
+    expect(await personalSpaces(pending.id)).toHaveLength(0);
 
-    await auth.api.verifyEmail({ query: { token: token as string } });
+    await auth.api.verifyEmail({ query: { token: await verificationToken() } });
 
     const verified = await readUser(CREDENTIALS.email);
     expect(verified.emailVerified).toBe(true);
+    expect(await countSessions(verified.id)).toBe(1);
 
     const access = resolveAppAccess({ session: { user: verified } });
     expect(access.allowed).toBe(true);
 
-    const { spaceId, created } = await ensurePersonalSpace(testDb, {
-      userId: verified.id,
-      timezone: "America/Chicago",
+    const spaces = await testDb.select().from(space);
+    expect(spaces).toHaveLength(1);
+    expect(spaces[0]).toMatchObject({
+      name: "Personal",
+      isPersonal: true,
+      createdBy: verified.id,
     });
-    expect(created).toBe(true);
 
     const sections = await testDb
       .select()
       .from(section)
-      .where(eq(section.spaceId, spaceId))
+      .where(eq(section.spaceId, spaces[0].id))
       .orderBy(section.sortOrder);
-    expect(sections.map((s) => s.kind)).toEqual(["daily", "monthlies"]);
+    expect(sections.map((row) => row.kind)).toEqual(["daily", "monthlies"]);
+    expect(sections.every((row) => row.isSystem)).toBe(true);
+
+    const members = await testDb
+      .select()
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, spaces[0].id));
+    expect(members).toHaveLength(1);
+    expect(members[0]).toMatchObject({ userId: verified.id, role: "owner" });
+  });
+
+  it("does not create a second Personal Space on another sign-in", async () => {
+    await auth.api.signUpEmail({ body: CREDENTIALS });
+    await auth.api.verifyEmail({ query: { token: await verificationToken() } });
+
+    await auth.api.signInEmail({
+      body: { email: CREDENTIALS.email, password: CREDENTIALS.password },
+    });
+
+    const verified = await readUser(CREDENTIALS.email);
+    const spaces = await testDb.select().from(space);
+    expect(spaces).toHaveLength(1);
+    expect(spaces[0]).toMatchObject({
+      name: "Personal",
+      isPersonal: true,
+      createdBy: verified.id,
+    });
+
+    const sections = await testDb.select().from(section);
+    expect(sections).toHaveLength(2);
+
+    const members = await testDb
+      .select()
+      .from(spaceMember)
+      .where(eq(spaceMember.userId, verified.id));
+    expect(members).toHaveLength(1);
+    expect(members[0].role).toBe("owner");
+  });
+
+  it("stamps orbit_tz on the Personal Space and uses UTC when the cookie is missing", async () => {
+    await auth.api.signUpEmail({ body: CREDENTIALS });
+    await auth.api.verifyEmail({ query: { token: await verificationToken() } });
+
+    const missingUser = await readUser(CREDENTIALS.email);
+    const [missingSpace] = await personalSpaces(missingUser.id);
+    expect(missingSpace.timezone).toBe("UTC");
+
+    const zoned = { ...CREDENTIALS, email: "zoned@orbit.test" };
+    await auth.api.signUpEmail({ body: zoned });
+    await auth.api.verifyEmail({
+      query: { token: await verificationToken() },
+      headers: { cookie: `${TIMEZONE_COOKIE}=America/Chicago` },
+    });
+
+    const zonedUser = await readUser(zoned.email);
+    const [zonedSpace] = await personalSpaces(zonedUser.id);
+    expect(zonedSpace.timezone).toBe("America/Chicago");
   });
 
   it("accepts the emailed button link, callbackURL and all", async () => {

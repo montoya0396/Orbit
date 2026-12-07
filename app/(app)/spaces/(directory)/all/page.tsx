@@ -1,8 +1,5 @@
 import { SpacesDirectory } from "@/components/spaces/SpacesDirectory";
-import {
-  readCreatorTimeZone,
-  requireVerifiedSession,
-} from "@/lib/auth/session";
+import { requireVerifiedSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { resolveEntrySpace } from "@/lib/onboarding";
 import { getMorningBriefSchedule } from "@/lib/services/morning-brief-preference";
@@ -14,23 +11,18 @@ interface SpacesDirectoryPageProps {
 
 /**
  * Membership-scoped all-Spaces directory. Re-checks the verified session
- * (layouts do not re-run on client navigation), ensures onboarding before
- * loading entries, reads this person's Morning brief schedule, and forwards
- * `?new=space` into the client shell.
+ * (layouts do not re-run on client navigation), reads this person's Morning
+ * brief schedule, and forwards `?new=space` into the client shell.
  */
 export default async function SpacesDirectoryPage({
   searchParams,
 }: SpacesDirectoryPageProps) {
-  const [session, params, timezone] = await Promise.all([
+  const [session, params] = await Promise.all([
     requireVerifiedSession(),
     searchParams,
-    readCreatorTimeZone(),
   ]);
   const db = getDb();
-  const entrySpaceId = await resolveEntrySpace(db, {
-    userId: session.user.id,
-    timezone,
-  });
+  const entrySpaceId = await resolveEntrySpace(db, session.user.id);
   const [entries, morningBrief] = await Promise.all([
     listSpaceDirectoryEntries(db, session.user.id),
     getMorningBriefSchedule(db, session.user.id),

@@ -51,7 +51,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 
 ## 4. Spaces and membership
 
-- A verified user receives a Personal Space named Personal, with Daily and Monthlies, on website entry and when they list or create Spaces through the API, even when they already belong to a Space. Opening a Space page directly counts as website entry. Their own Personal Space is listed first. Another person's Personal Space stays in creation order.
+- A verified user receives a Personal Space named Personal, with Daily and Monthlies, when their session is created (sign-in, OAuth, or auto sign-in after verification), even when they already belong to a Space. Their own Personal Space is listed first. Another person's Personal Space stays in creation order.
 - Its timezone is the IANA zone recorded in the browser at creation, or UTC when that zone is missing. A later request does not rewrite it. The Owner can change the timezone later.
 - The Personal Space cannot be renamed, deleted, or transferred. The creator remains Owner and therefore cannot leave it. Other Members can still be invited and can leave.
 - A user may create more Spaces. The creator is the Owner. Each new Space starts with Daily and Monthlies.
@@ -62,7 +62,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 - **Owner** can invite, change roles, remove Members, and, on a non-Personal Space, transfer ownership, rename, delete, or change settings.
 - Every Member, including Read-only, can update their own Reminder preference for that Space.
 - **Invite**: email and role. The default role is read-only. An Invite cannot grant Owner. It expires after 7 days. The Owner can list, resend, and cancel. Cancel deletes the row, and the old link shows Invite unavailable. One pending Invite exists per email per Space. Accepting creates the Member. Until then the Invite is not a Member.
-- An Owner who leaves a Space that still has Members must transfer ownership first. The former Owner becomes an Editor. A Space with only the Owner is deleted instead of left without an Owner. A user cannot delete or leave their last remaining Space.
+- An Owner who leaves a Space that still has Members must transfer ownership first. The former Owner becomes an Editor. A non-Personal Space with only the Owner is deleted instead of left without an Owner. A user cannot delete or leave their last remaining Space.
 - A Task or Monthly may have an **Assignee**. Any Member of that Space can be assigned, including a Read-only Member. Assignment is not edit permission.
 
 ## 5. Content

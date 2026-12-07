@@ -1,6 +1,4 @@
-import { readCreatorTimeZone } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { ensurePersonalSpace } from "@/lib/onboarding";
 import { spaceLayoutPath, spaceSectionPath } from "@/lib/spaces/paths";
 import { listSpaces } from "@/lib/services/spaces";
 
@@ -33,18 +31,9 @@ export function SidebarSpacesSkeleton() {
  * Rendered inside <Suspense> by the `(active)` layout and passed down as a
  * plain prop, because server components cannot live inside client-component
  * trees.
- *
- * Layouts render in parallel, so this list ensures the Personal Space before
- * querying. The app shell's ensure can still be in flight, and a direct Space
- * URL would otherwise paint the household alone.
  */
 export async function SidebarSpaces({ userId }: SidebarSpacesProps) {
-  const db = getDb();
-  await ensurePersonalSpace(db, {
-    userId,
-    timezone: await readCreatorTimeZone(),
-  });
-  const spaces = await listSpaces(db, userId);
+  const spaces = await listSpaces(getDb(), userId);
 
   return (
     <SpaceRailLinks

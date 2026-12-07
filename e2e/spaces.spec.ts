@@ -37,11 +37,7 @@ test.beforeAll(async ({ request }) => {
     extraHTTPHeaders: { cookie: cookieHeader(ownerSession) },
   });
 
-  // Onboarding runs in the web app: /spaces ensures the Personal Space.
-  await request.get("/spaces", {
-    headers: { cookie: cookieHeader(ownerSession) },
-  });
-
+  // The Personal Space is created when sign-in creates the session.
   const spaces = await ownerApi.get("/api/v1/spaces");
   const list = (await spaces.json()) as Array<{ id: string; name: string }>;
   personalSpaceId = list[0].id;
@@ -258,8 +254,8 @@ test.describe("Personal Space from a direct Space URL", () => {
       subjectSession,
     );
 
-    // Cookie only. Visiting / or /spaces, or calling the Spaces API, would
-    // create Personal before this layout load is the thing under test.
+    // The Personal Space comes from sign-in. This visit checks that a direct
+    // household URL lists Personal first and stays on that Upcoming.
     await authenticatePage(page, subjectSession);
     await page.goto(`/spaces/${householdId}/upcoming`);
 

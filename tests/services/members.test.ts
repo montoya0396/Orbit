@@ -721,7 +721,7 @@ describe("Member and Invite services", () => {
       name: "Home",
       ownerUserId: owner.id,
     });
-    const pending = await inviteMember(testDb, {
+    await inviteMember(testDb, {
       userId: owner.id,
       spaceId: space.id,
       email: recipient.email,

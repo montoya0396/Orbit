@@ -1,6 +1,6 @@
 /**
- * The creator's IANA zone, parked in a cookie by the auth pages so the first
- * authenticated request can stamp it on their Personal Space (ADR 0003).
+ * The creator's IANA zone, parked in a cookie by the auth pages so session
+ * creation can stamp it on their Personal Space (ADR 0003).
  */
 export const TIMEZONE_COOKIE = "orbit_tz";
 
