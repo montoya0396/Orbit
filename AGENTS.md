@@ -22,7 +22,7 @@ Edit `lib/db/schema.ts`, run `npm run db:generate`, and commit the migration. In
 
 ## Deploy
 
-Vercel Git auto-deploy is off. Only the CI `deploy` job on `main`/`master` ships (after the suite passes). A red check or failed smoke leaves the current production deployment serving.
+CI gates production: the `deploy` job on `main`/`master` runs only after lint, typecheck, build, test, and e2e pass. It runs `vercel deploy --prod` so Vercel builds; smoke hits `PRODUCTION_URL` `/api/health`. A failed smoke promotes the previous production deployment. Vercel Git auto-deploy is off (`vercel.json`).
 
 ## Tests
 

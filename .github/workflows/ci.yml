@@ -113,13 +113,15 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Production ship: only after the five checks pass on a main/master push.
-  # Pull requests never reach this job. Vercel Git auto-deploy is off
-  # (vercel.json); this is the only path that promotes production.
+  # Production ship: CI gates (tests must pass); Vercel builds via
+  # `vercel deploy --prod`. Pull requests never reach this job. Vercel Git
+  # auto-deploy is off (vercel.json); this is the only path that promotes.
   deploy:
     needs: [lint, typecheck, build, test, e2e]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
+    # Remote Vercel build + migrate + smoke; longer than a local --prebuilt upload.
+    timeout-minutes: 45
     environment: production
     concurrency:
       group: orbit-production-deploy
@@ -139,38 +141,50 @@ jobs:
       # Pin to the current Vercel CLI major checked while authoring this job.
       - run: npm install --global vercel@68
 
-      - name: Pull production settings and build artifact
-        run: |
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          vercel build --prod --token="$VERCEL_TOKEN"
-
-      - name: Migrate production database
-        run: npx drizzle-kit migrate
+      - name: Require production secrets
         env:
-          DRIZZLE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          missing=
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID PRODUCTION_URL DATABASE_URL; do
+            if [ -z "${!name:-}" ]; then
+              missing="${missing}${name} "
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Missing required production secrets: $missing" >&2
+            exit 1
+          fi
 
       - name: Record current production deployment
         id: previous
         run: |
           set -euo pipefail
-          if [ -z "${PRODUCTION_URL:-}" ]; then
-            echo "PRODUCTION_URL secret is required" >&2
-            exit 1
-          fi
           PREVIOUS_JSON=$(vercel inspect "$PRODUCTION_URL" --json --token="$VERCEL_TOKEN")
           PREVIOUS_URL=$(printf '%s' "$PREVIOUS_JSON" | jq -r '.url // empty')
           if [ -z "$PREVIOUS_URL" ]; then
             echo "Could not resolve current production deployment from PRODUCTION_URL" >&2
             exit 1
           fi
+          case "$PREVIOUS_URL" in
+            http://*|https://*) ;;
+            *) PREVIOUS_URL="https://$PREVIOUS_URL" ;;
+          esac
           echo "previous_url=$PREVIOUS_URL" >> "$GITHUB_OUTPUT"
           echo "Recorded previous production deployment: $PREVIOUS_URL"
 
-      - name: Deploy prebuilt to production
+      - name: Migrate production database
+        run: npx drizzle-kit migrate
+        env:
+          DRIZZLE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Vercel builds on their side (no --prebuilt, no local vercel pull/build).
+      - name: Deploy production
         id: deploy
         run: |
           set -euo pipefail
-          DEPLOY_JSON=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" --json)
+          DEPLOY_JSON=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN" --json)
           DEPLOY_URL=$(printf '%s' "$DEPLOY_JSON" | jq -r '.url // empty')
           if [ -z "$DEPLOY_URL" ]; then
             echo "vercel deploy did not return a url" >&2
@@ -182,9 +196,9 @@ jobs:
             *) DEPLOY_URL="https://$DEPLOY_URL" ;;
           esac
           echo "deploy_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
-          echo "Promoted deployment: $DEPLOY_URL"
+          echo "Deployed (Vercel build): $DEPLOY_URL"
 
-      - name: Smoke /api/health
+      - name: Smoke PRODUCTION_URL /api/health
         id: smoke
         run: |
           set -euo pipefail
@@ -192,29 +206,41 @@ jobs:
           smoke_once() {
             local base="$1"
             local url="${base%/}/api/health"
-            local body
-            body=$(curl -fsS --max-time 15 "$url")
-            printf '%s' "$body" | jq -e '.ok == true' >/dev/null
+            local raw body code ctype
+            raw=$(curl -sS --max-time 15 -w "\n%{http_code}\n%{content_type}" "$url")
+            ctype=$(printf '%s' "$raw" | tail -n 1)
+            code=$(printf '%s' "$raw" | tail -n 2 | head -n 1)
+            body=$(printf '%s' "$raw" | sed '$d' | sed '$d')
+            if [ "$code" != "200" ]; then
+              echo "HTTP $code from $url (content-type: $ctype)" >&2
+              return 1
+            fi
+            if ! printf '%s' "$body" | jq -e '.ok == true' >/dev/null 2>&1; then
+              echo "Non-JSON or not ok from $url (content-type: $ctype, body starts: $(printf '%s' "$body" | head -c 80 | tr '\n' ' '))" >&2
+              echo "If this is HTML, Vercel Deployment Protection may be blocking curl on PRODUCTION_URL." >&2
+              return 1
+            fi
           }
 
           smoke_with_retries() {
             local base="$1"
-            local label="$2"
             local i
             for i in 1 2 3 4 5; do
               if smoke_once "$base"; then
-                echo "Smoke ok ($label): $base/api/health"
+                echo "Smoke ok: $base/api/health"
                 return 0
               fi
-              echo "Smoke attempt $i failed ($label); retrying..." >&2
+              echo "Smoke attempt $i failed; retrying..." >&2
               sleep 5
             done
-            echo "Smoke failed after retries ($label): $base/api/health" >&2
+            echo "Smoke failed after retries: $base/api/health" >&2
             return 1
           }
 
-          smoke_with_retries "${{ steps.deploy.outputs.deploy_url }}" "deployment"
-          smoke_with_retries "$PRODUCTION_URL" "production"
+          if [ -n "${{ steps.deploy.outputs.deploy_url }}" ]; then
+            echo "deploy_url=${{ steps.deploy.outputs.deploy_url }} (logged only; smoke uses PRODUCTION_URL)"
+          fi
+          smoke_with_retries "$PRODUCTION_URL"
 
       - name: Roll back previous production deployment
         if: failure() && steps.deploy.outcome == 'success'

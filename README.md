@@ -11,6 +11,10 @@ npm run dev
 
 Set the application variables in `.env`. The required variables are documented in `.env.example`.
 
+## Deploy
+
+CI gates production: the `deploy` job on `main`/`master` runs only after lint, typecheck, build, test, and e2e pass. It runs `vercel deploy --prod` so Vercel builds; smoke hits `PRODUCTION_URL` `/api/health`. A failed smoke promotes the previous production deployment. Vercel Git auto-deploy is off (`vercel.json`).
+
 ## Database tests
 
 The test suite uses a dedicated Neon branch and is destructive: each run drops and recreates the `public` schema, then applies all migrations. Never point it at production or at the database used by the running app.
