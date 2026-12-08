@@ -112,3 +112,118 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Production ship: only after the five checks pass on a main/master push.
+  # Pull requests never reach this job. Vercel Git auto-deploy is off
+  # (vercel.json); this is the only path that promotes production.
+  deploy:
+    needs: [lint, typecheck, build, test, e2e]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: orbit-production-deploy
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Pin to the current Vercel CLI major checked while authoring this job.
+      - run: npm install --global vercel@68
+
+      - name: Pull production settings and build artifact
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Migrate production database
+        run: npx drizzle-kit migrate
+        env:
+          DRIZZLE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Record current production deployment
+        id: previous
+        run: |
+          set -euo pipefail
+          if [ -z "${PRODUCTION_URL:-}" ]; then
+            echo "PRODUCTION_URL secret is required" >&2
+            exit 1
+          fi
+          PREVIOUS_JSON=$(vercel inspect "$PRODUCTION_URL" --json --token="$VERCEL_TOKEN")
+          PREVIOUS_URL=$(printf '%s' "$PREVIOUS_JSON" | jq -r '.url // empty')
+          if [ -z "$PREVIOUS_URL" ]; then
+            echo "Could not resolve current production deployment from PRODUCTION_URL" >&2
+            exit 1
+          fi
+          echo "previous_url=$PREVIOUS_URL" >> "$GITHUB_OUTPUT"
+          echo "Recorded previous production deployment: $PREVIOUS_URL"
+
+      - name: Deploy prebuilt to production
+        id: deploy
+        run: |
+          set -euo pipefail
+          DEPLOY_JSON=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" --json)
+          DEPLOY_URL=$(printf '%s' "$DEPLOY_JSON" | jq -r '.url // empty')
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "vercel deploy did not return a url" >&2
+            printf '%s\n' "$DEPLOY_JSON" >&2
+            exit 1
+          fi
+          case "$DEPLOY_URL" in
+            http://*|https://*) ;;
+            *) DEPLOY_URL="https://$DEPLOY_URL" ;;
+          esac
+          echo "deploy_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Promoted deployment: $DEPLOY_URL"
+
+      - name: Smoke /api/health
+        id: smoke
+        run: |
+          set -euo pipefail
+
+          smoke_once() {
+            local base="$1"
+            local url="${base%/}/api/health"
+            local body
+            body=$(curl -fsS --max-time 15 "$url")
+            printf '%s' "$body" | jq -e '.ok == true' >/dev/null
+          }
+
+          smoke_with_retries() {
+            local base="$1"
+            local label="$2"
+            local i
+            for i in 1 2 3 4 5; do
+              if smoke_once "$base"; then
+                echo "Smoke ok ($label): $base/api/health"
+                return 0
+              fi
+              echo "Smoke attempt $i failed ($label); retrying..." >&2
+              sleep 5
+            done
+            echo "Smoke failed after retries ($label): $base/api/health" >&2
+            return 1
+          }
+
+          smoke_with_retries "${{ steps.deploy.outputs.deploy_url }}" "deployment"
+          smoke_with_retries "$PRODUCTION_URL" "production"
+
+      - name: Roll back previous production deployment
+        if: failure() && steps.deploy.outcome == 'success'
+        run: |
+          set -euo pipefail
+          PREVIOUS_URL="${{ steps.previous.outputs.previous_url }}"
+          case "$PREVIOUS_URL" in
+            http://*|https://*) ;;
+            *) PREVIOUS_URL="https://$PREVIOUS_URL" ;;
+          esac
+          echo "Smoke failed; promoting previous deployment: $PREVIOUS_URL"
+          vercel promote "$PREVIOUS_URL" --yes --token="$VERCEL_TOKEN"

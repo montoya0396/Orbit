@@ -23,7 +23,7 @@ Inside a Space the nav order is **Upcoming, Daily, Monthlies, then custom Sectio
 | Model calls | Vercel AI SDK (`ai`) through the Vercel AI Gateway |
 | Host | Vercel |
 
-The web UI calls Server Actions. `/api/v1` Route Handlers are the HTTP API for the same domain services. Both validate with Zod. API auth is the Better Auth session.
+The web UI calls Server Actions. `/api/v1` Route Handlers are the HTTP API for the same domain services. Both validate with Zod. API auth is the Better Auth session. `GET /api/health` is the unauthenticated readiness check used by deploy; it is not part of `/api/v1`.
 
 ```mermaid
 flowchart TB

@@ -18,7 +18,11 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 
 ## Schema
 
-Edit `lib/db/schema.ts`, run `npm run db:generate`, and commit the migration. In the same change, update `docs/data-model.md` so the map, columns, constraints, and delete behaviour match the schema. Migrate production only when the user explicitly asks.
+Edit `lib/db/schema.ts`, run `npm run db:generate`, and commit the migration. In the same change, update `docs/data-model.md` so the map, columns, constraints, and delete behaviour match the schema. Migrations must stay compatible with the version still in production (add only; drop/rename later). Do not run `npm run db:migrate` against production unless the user asks.
+
+## Deploy
+
+Vercel Git auto-deploy is off. Only the CI `deploy` job on `main`/`master` ships (after the suite passes). A red check or failed smoke leaves the current production deployment serving.
 
 ## Tests
 
