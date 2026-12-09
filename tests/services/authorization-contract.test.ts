@@ -84,6 +84,7 @@ import {
   updateNotificationPreference,
 } from "@/lib/services/notification-preferences";
 import {
+  reminderIdempotencyKey,
   scanReminderCandidates,
   sendReminder,
   sendReminderCandidates,
@@ -733,19 +734,28 @@ describe("authorization contract", () => {
     await previewInviteByToken(testDb, "not-a-real-token");
     await scanReminderCandidates(testDb, {});
     await sendReminderCandidates(testDb, { now: new Date() });
-    await sendReminder(testDb, {
-      candidate: {
-        spaceId: space.id,
-        spaceName: "Fresh",
-        kind: "daily_nudge",
-        entityId: randomUUID(),
-        period: "2026-01-01",
-        recipientUserId: owner.id,
-        recipientEmail: owner.email,
-        title: "Task",
-        dueOn: "2026-01-01",
-      },
-    });
+    {
+      const entityId = randomUUID();
+      const period = "2026-01-01";
+      await sendReminder(testDb, {
+        candidate: {
+          spaceId: space.id,
+          spaceName: "Fresh",
+          kind: "daily_nudge",
+          entityId,
+          period,
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            entityId,
+            period,
+          ),
+          recipientUserId: owner.id,
+          recipientEmail: owner.email,
+          title: "Task",
+          dueOn: "2026-01-01",
+        },
+      });
+    }
     await assertAssigneeIsMember(
       testDb,
       space.id,

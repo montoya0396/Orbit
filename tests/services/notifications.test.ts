@@ -17,6 +17,7 @@ import {
   task,
 } from "@/lib/db/schema";
 import {
+  reminderIdempotencyKey,
   scanReminderCandidates,
   sendReminder,
   sendReminderCandidates,
@@ -503,6 +504,11 @@ describe("Reminder notification service", () => {
       kind: "daily_nudge" as const,
       entityId: "00000000-0000-0000-0000-000000000001",
       period: "2026-08-10",
+      idempotencyKey: reminderIdempotencyKey(
+        "daily_nudge",
+        "00000000-0000-0000-0000-000000000001",
+        "2026-08-10",
+      ),
       recipientUserId: owner.id,
       recipientEmail: owner.email,
       title: "Take out <recycling>",
@@ -546,6 +552,11 @@ describe("Reminder notification service", () => {
       kind: "daily_nudge" as const,
       entityId: "00000000-0000-0000-0000-000000000002",
       period: "2026-08-10",
+      idempotencyKey: reminderIdempotencyKey(
+        "daily_nudge",
+        "00000000-0000-0000-0000-000000000002",
+        "2026-08-10",
+      ),
       recipientUserId: owner.id,
       recipientEmail: owner.email,
       title: "Concurrent task",
@@ -605,8 +616,11 @@ describe("Reminder notification service", () => {
       name: "Home",
       ownerUserId: owner.id,
     });
-    const idempotencyKey =
-      "daily_nudge:00000000-0000-0000-0000-000000000003:2026-08-10";
+    const idempotencyKey = reminderIdempotencyKey(
+      "daily_nudge",
+      "00000000-0000-0000-0000-000000000003",
+      "2026-08-10",
+    );
     sendEmail.mockResolvedValue("skipped");
 
     const logged = await sendReminder(testDb, {
@@ -616,6 +630,7 @@ describe("Reminder notification service", () => {
         kind: "daily_nudge",
         entityId: "00000000-0000-0000-0000-000000000003",
         period: "2026-08-10",
+        idempotencyKey,
         recipientUserId: owner.id,
         recipientEmail: owner.email,
         title: "Skipped task",
