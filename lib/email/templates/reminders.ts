@@ -1,4 +1,5 @@
 import { requireEnv } from "@/lib/env";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
 import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { renderEmail, type RenderedEmail } from "./layout";
@@ -39,7 +40,7 @@ export function reminderEmail(
   let paragraphs: string[];
 
   if (candidate.kind === "monthly_due") {
-    const daysBefore = candidate.daysBefore ?? 3;
+    const daysBefore = candidate.daysBefore ?? DEFAULT_MONTHLY_DAYS_BEFORE;
     subject = `Orbit Reminder: ${candidate.title} is due ${candidate.dueOn}`;
     paragraphs = [
       `The Monthly "${candidate.title}" in ${candidate.spaceName} is due on ${candidate.dueOn}.`,

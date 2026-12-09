@@ -18,9 +18,10 @@ import {
   calendarDateInTimeZone,
   formatCalendarDate,
 } from "@/lib/calendar-date";
-import { findPreference } from "./notification-preferences";
-
-const DEFAULT_MONTHLY_DAYS_BEFORE = 3;
+import {
+  DEFAULT_MONTHLY_DAYS_BEFORE,
+  findPreference,
+} from "./notification-preferences";
 
 export type ReminderKind = "monthly_due" | "daily_nudge";
 

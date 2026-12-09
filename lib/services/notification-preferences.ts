@@ -5,6 +5,9 @@ import type { OrbitDb } from "@/lib/db/client";
 import { notificationPreference } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 
+/** Default days-before when no notification_preference row exists (and DB column default). */
+export const DEFAULT_MONTHLY_DAYS_BEFORE = 3;
+
 export type NotificationPreferenceErrorCode =
   | "INVALID_DAYS_BEFORE"
   | "INVALID_UPDATE"

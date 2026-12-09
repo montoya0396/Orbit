@@ -15,6 +15,7 @@ import {
   user,
   type SpaceRole,
 } from "@/lib/db/schema";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
 
 export interface SpaceViewerCapabilities {
   /** Editor or Owner: compose, complete/reopen, Notes, custom Sections. */
@@ -105,7 +106,7 @@ function parseMembers(value: unknown): SpaceMemberPreview[] {
 
 /** Matches `notification_preference` column defaults when the Viewer has no row. */
 function parseReminder(value: unknown): ReminderPreferencePreview {
-  const defaults = { daysBefore: 3, emailEnabled: true };
+  const defaults = { daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE, emailEnabled: true };
   const record = typeof value === "string" ? parseJson(value) : value;
   if (!record || typeof record !== "object") return defaults;
   const row = record as { daysBefore?: unknown; emailEnabled?: unknown };

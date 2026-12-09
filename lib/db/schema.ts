@@ -424,7 +424,7 @@ export const notificationPreference = pgTable(
     spaceId: uuid("space_id")
       .notNull()
       .references(() => space.id, { onDelete: "cascade" }),
-    /** Days before a Monthly is due to send its Reminder (spec §6). */
+    /** Days before a Monthly is due to send its Reminder (spec §6). Must match DEFAULT_MONTHLY_DAYS_BEFORE in notification-preferences. */
     daysBefore: integer("days_before").notNull().default(3),
     emailEnabled: boolean("email_enabled").notNull().default(true),
     createdAt,
