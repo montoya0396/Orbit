@@ -109,6 +109,165 @@ export async function recordUpdateActivity(
   });
 }
 
+/**
+ * Records a created Activity. Does not check membership; the caller holds
+ * the transaction.
+ */
+export async function recordCreatedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "created",
+    details: { title: input.title },
+  });
+}
+
+/**
+ * Records a deleted Activity. Optional `cause` / `sectionName` support
+ * Section cascade deletes. Does not check membership; the caller holds the
+ * transaction.
+ */
+export async function recordDeletedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+    cause?: "section_deleted";
+    sectionName?: string;
+  },
+): Promise<void> {
+  const details: ActivityDetails = { title: input.title };
+  if (input.cause !== undefined) details.cause = input.cause;
+  if (input.sectionName !== undefined) details.sectionName = input.sectionName;
+
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "deleted",
+    details,
+  });
+}
+
+/**
+ * Records a completed Activity for a Task or Monthly. Optional `period` and
+ * completion detail fields are for Monthlies. Does not check membership; the
+ * caller holds the transaction.
+ */
+export async function recordCompletedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+    /** Calendar date (`YYYY-MM-DD`). Set for Monthly completion. */
+    period?: string;
+    dueDayOfMonth?: number;
+    previousNextDueOn?: string;
+    nextDueOn?: string;
+    previousLastCompletedAt?: string | null;
+    previousLastCompletedBy?: string | null;
+  },
+): Promise<void> {
+  const details: ActivityDetails = { title: input.title };
+  if (input.dueDayOfMonth !== undefined) {
+    details.dueDayOfMonth = input.dueDayOfMonth;
+  }
+  if (input.previousNextDueOn !== undefined) {
+    details.previousNextDueOn = input.previousNextDueOn;
+  }
+  if (input.nextDueOn !== undefined) details.nextDueOn = input.nextDueOn;
+  if (input.previousLastCompletedAt !== undefined) {
+    details.previousLastCompletedAt = input.previousLastCompletedAt;
+  }
+  if (input.previousLastCompletedBy !== undefined) {
+    details.previousLastCompletedBy = input.previousLastCompletedBy;
+  }
+
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "completed",
+    period: input.period,
+    details,
+  });
+}
+
+/**
+ * Records a reopened Activity for a Task. Does not check membership; the
+ * caller holds the transaction.
+ */
+export async function recordReopenedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityId: string;
+    title: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: "task",
+    entityId: input.entityId,
+    action: "reopened",
+    details: { title: input.title },
+  });
+}
+
+/**
+ * Records a moved Activity for a Task. Does not check membership; the caller
+ * holds the transaction.
+ */
+export async function recordMovedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityId: string;
+    title: string;
+    fromSectionId: string;
+    toSectionId: string;
+    fromSectionName: string;
+    toSectionName: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: "task",
+    entityId: input.entityId,
+    action: "moved",
+    details: {
+      title: input.title,
+      fromSectionId: input.fromSectionId,
+      toSectionId: input.toSectionId,
+      fromSectionName: input.fromSectionName,
+      toSectionName: input.toSectionName,
+    },
+  });
+}
+
 /** Snapshots Assignee names from `user`. Clearing omits `toName`. */
 export async function assigneeActivityChange(
   executor: OrbitExecutor,

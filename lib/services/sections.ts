@@ -3,17 +3,12 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireMembership } from "@/lib/spaces/membership";
 import { fetchSections } from "@/lib/spaces/queries/fetch-sections";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
-import {
-  note,
-  section,
-  task,
-  type ActivityAction,
-  type SectionKind,
-} from "@/lib/db/schema";
+import { note, section, task, type SectionKind } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
-  recordActivity,
-  type ActivityDetails,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordUpdateActivity,
 } from "@/lib/services/activity";
 
 export type CustomSectionKind = "tasks" | "notes" | "mixed";
@@ -110,7 +105,11 @@ export async function createCustomSection(
       })
       .returning();
 
-    await recordSectionActivity(tx, input, created.id, "created", {
+    await recordCreatedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "section",
+      entityId: created.id,
       title: created.name,
     });
     return created;
@@ -143,12 +142,17 @@ export async function renameSection(
       throw new SectionError("SECTION_NOT_FOUND", "Section was not found");
     }
 
-    if (updated.name !== latest.name) {
-      await recordSectionActivity(tx, input, updated.id, "updated", {
-        title: updated.name,
-        changes: { name: { from: latest.name, to: updated.name } },
-      });
-    }
+    await recordUpdateActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "section",
+      entityId: updated.id,
+      title: updated.name,
+      changes:
+        updated.name !== latest.name
+          ? { name: { from: latest.name, to: updated.name } }
+          : undefined,
+    });
 
     return updated;
   });
@@ -237,35 +241,33 @@ export async function deleteCustomSection(
       );
 
     for (const child of childTasks) {
-      await recordActivity(tx, {
+      await recordDeletedActivity(tx, {
         spaceId: input.spaceId,
         actorUserId: input.userId,
         entityType: "task",
         entityId: child.id,
-        action: "deleted",
-        details: {
-          title: child.title,
-          cause: "section_deleted",
-          sectionName: current.name,
-        },
+        title: child.title,
+        cause: "section_deleted",
+        sectionName: current.name,
       });
     }
     for (const child of childNotes) {
-      await recordActivity(tx, {
+      await recordDeletedActivity(tx, {
         spaceId: input.spaceId,
         actorUserId: input.userId,
         entityType: "note",
         entityId: child.id,
-        action: "deleted",
-        details: {
-          title: child.title,
-          cause: "section_deleted",
-          sectionName: current.name,
-        },
+        title: child.title,
+        cause: "section_deleted",
+        sectionName: current.name,
       });
     }
 
-    await recordSectionActivity(tx, input, current.id, "deleted", {
+    await recordDeletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "section",
+      entityId: current.id,
       title: current.name,
     });
 
@@ -335,21 +337,4 @@ function normalizeSectionName(name: string): string {
     throw new SectionError("INVALID_NAME", "Section name cannot be empty");
   }
   return normalized;
-}
-
-async function recordSectionActivity(
-  executor: OrbitExecutor,
-  input: { userId: string; spaceId: string },
-  sectionId: string,
-  action: ActivityAction,
-  details: ActivityDetails,
-): Promise<void> {
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.userId,
-    entityType: "section",
-    entityId: sectionId,
-    action,
-    details,
-  });
 }

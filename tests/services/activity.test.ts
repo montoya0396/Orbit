@@ -11,6 +11,11 @@ import {
   listEntityActivity,
   listMonthlyCompletions,
   recordActivity,
+  recordCompletedActivity,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordMovedActivity,
+  recordReopenedActivity,
   recordUpdateActivity,
   type ActivityDetails,
   type ActivityFieldChange,
@@ -488,6 +493,227 @@ describe("recordUpdateActivity", () => {
 
     const rows = await testDb.select({ id: activity.id }).from(activity);
     expect(rows).toEqual([]);
+  });
+});
+
+describe("typed activity writers", () => {
+  beforeAll(migrateTestDb);
+  beforeEach(truncateAll);
+
+  async function seedSpace() {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const actor = await createUser({ email: "actor@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: owner.id,
+    });
+    return { owner, actor, space };
+  }
+
+  it("recordCreatedActivity stamps created with title details", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordCreatedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "note",
+      entityId,
+      title: "Measurements",
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "note",
+      entityId,
+      action: "created",
+      period: null,
+      details: { title: "Measurements" },
+    });
+  });
+
+  it("recordDeletedActivity stamps deleted with title only", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordDeletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      title: "Paint colours",
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      action: "deleted",
+      entityType: "task",
+      details: { title: "Paint colours" },
+    });
+    expect(row?.details).toEqual({ title: "Paint colours" });
+  });
+
+  it("recordDeletedActivity includes cause and sectionName when provided", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordDeletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      title: "Paint colours",
+      cause: "section_deleted",
+      sectionName: "Projects",
+    });
+
+    const [row] = await testDb
+      .select({ details: activity.details, action: activity.action })
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toEqual({
+      action: "deleted",
+      details: {
+        title: "Paint colours",
+        cause: "section_deleted",
+        sectionName: "Projects",
+      },
+    });
+  });
+
+  it("recordCompletedActivity for a task stores title only", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordCompletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      title: "Paint colours",
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      entityType: "task",
+      action: "completed",
+      period: null,
+      details: { title: "Paint colours" },
+    });
+    expect(row?.details).toEqual({ title: "Paint colours" });
+  });
+
+  it("recordCompletedActivity for a monthly stores period and completion fields", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordCompletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "monthly",
+      entityId,
+      title: "Rent",
+      period: "2026-08-01",
+      dueDayOfMonth: 1,
+      previousNextDueOn: "2026-08-01",
+      nextDueOn: "2026-09-01",
+      previousLastCompletedAt: null,
+      previousLastCompletedBy: null,
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      entityType: "monthly",
+      action: "completed",
+      period: "2026-08-01",
+      details: {
+        title: "Rent",
+        dueDayOfMonth: 1,
+        previousNextDueOn: "2026-08-01",
+        nextDueOn: "2026-09-01",
+        previousLastCompletedAt: null,
+        previousLastCompletedBy: null,
+      },
+    });
+  });
+
+  it("recordReopenedActivity stamps task reopened with title", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+
+    await recordReopenedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityId,
+      title: "Paint colours",
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      entityType: "task",
+      action: "reopened",
+      period: null,
+      details: { title: "Paint colours" },
+    });
+  });
+
+  it("recordMovedActivity stamps task moved with section details", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+    const fromSectionId = randomUUID();
+    const toSectionId = randomUUID();
+
+    await recordMovedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityId,
+      title: "Paint colours",
+      fromSectionId,
+      toSectionId,
+      fromSectionName: "Daily",
+      toSectionName: "Errands",
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      entityType: "task",
+      action: "moved",
+      period: null,
+      details: {
+        title: "Paint colours",
+        fromSectionId,
+        toSectionId,
+        fromSectionName: "Daily",
+        toSectionName: "Errands",
+      },
+    });
   });
 });
 

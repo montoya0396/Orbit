@@ -8,18 +8,14 @@ import {
   nextDueOnForDueDay,
 } from "@/lib/calendar-date";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
-import {
-  monthly,
-  section,
-  space,
-  type ActivityAction,
-} from "@/lib/db/schema";
+import { monthly, section, space } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
   monthlyActivityChanges,
-  recordActivity,
-  type ActivityDetails,
-  type ActivityFieldChange,
+  recordCompletedActivity,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordUpdateActivity,
 } from "@/lib/services/activity";
 import { assertAssigneeIsMember } from "@/lib/services/assignees";
 
@@ -123,7 +119,13 @@ export async function createMonthly(
       })
       .returning();
 
-    await recordMonthlyActivity(tx, input, created.id, "created", { title });
+    await recordCreatedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "monthly",
+      entityId: created.id,
+      title,
+    });
     return created;
   });
 }
@@ -184,23 +186,20 @@ export async function updateMonthly(
       throw new MonthlyError("MONTHLY_NOT_FOUND", "Monthly was not found");
     }
 
-    const changes = await monthlyFieldChanges(tx, current, {
+    const changes = await monthlyActivityChanges(tx, current, {
       title: updates.title,
       body: updates.body,
       dueDayOfMonth: updates.dueDayOfMonth,
       assigneeId: updates.assigneeId,
     });
-    if (changes) {
-      const assigneeOnly =
-        Object.keys(changes).length === 1 && changes.assigneeId !== undefined;
-      await recordMonthlyActivity(
-        tx,
-        input,
-        updated.id,
-        assigneeOnly ? "assigned" : "updated",
-        { title: updated.title, changes },
-      );
-    }
+    await recordUpdateActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "monthly",
+      entityId: updated.id,
+      title: updated.title,
+      changes,
+    });
 
     return updated;
   });
@@ -228,7 +227,11 @@ export async function deleteMonthly(
       throw new MonthlyError("MONTHLY_NOT_FOUND", "Monthly was not found");
     }
 
-    await recordMonthlyActivity(tx, input, deleted.id, "deleted", {
+    await recordDeletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "monthly",
+      entityId: deleted.id,
       title: deleted.title,
     });
     return deleted;
@@ -279,23 +282,21 @@ export async function completeMonthly(
       throw new MonthlyError("MONTHLY_NOT_FOUND", "Monthly was not found");
     }
 
-    await recordMonthlyActivity(
-      tx,
-      input,
-      completed.id,
-      "completed",
-      {
-        title: completed.title,
-        dueDayOfMonth: current.dueDayOfMonth,
-        previousNextDueOn: current.nextDueOn,
-        nextDueOn,
-        previousLastCompletedAt: current.lastCompletedAt
-          ? current.lastCompletedAt.toISOString()
-          : null,
-        previousLastCompletedBy: current.lastCompletedBy,
-      },
-      current.nextDueOn,
-    );
+    await recordCompletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "monthly",
+      entityId: completed.id,
+      title: completed.title,
+      period: current.nextDueOn,
+      dueDayOfMonth: current.dueDayOfMonth,
+      previousNextDueOn: current.nextDueOn,
+      nextDueOn,
+      previousLastCompletedAt: current.lastCompletedAt
+        ? current.lastCompletedAt.toISOString()
+        : null,
+      previousLastCompletedBy: current.lastCompletedBy,
+    });
     return completed;
   });
 }
@@ -377,38 +378,4 @@ function validateDueDay(dueDayOfMonth: number): number {
     );
   }
   return dueDayOfMonth;
-}
-
-async function recordMonthlyActivity(
-  executor: OrbitExecutor,
-  input: { userId: string; spaceId: string },
-  monthlyId: string,
-  action: ActivityAction,
-  details: ActivityDetails,
-  period?: string,
-): Promise<void> {
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.userId,
-    entityType: "monthly",
-    entityId: monthlyId,
-    action,
-    period,
-    details,
-  });
-}
-
-/**
- * Diff of supplied fields against the stored row. Unchanged fields are omitted.
- * Recomputed `nextDueOn` is not a change: a due day that already matches skips
- * Activity even when the stored next due date is rewritten.
- */
-async function monthlyFieldChanges(
-  executor: OrbitExecutor,
-  current: MonthlyRow,
-  supplied: Partial<
-    Pick<MonthlyRow, "title" | "body" | "dueDayOfMonth" | "assigneeId">
-  >,
-): Promise<Record<string, ActivityFieldChange> | undefined> {
-  return monthlyActivityChanges(executor, current, supplied);
 }

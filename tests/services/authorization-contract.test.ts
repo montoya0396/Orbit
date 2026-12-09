@@ -33,6 +33,12 @@ import {
   listEntityActivity,
   listMonthlyCompletions,
   recordActivity,
+  recordCompletedActivity,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordMovedActivity,
+  recordReopenedActivity,
+  recordUpdateActivity,
 } from "@/lib/services/activity";
 import { assertAssigneeIsMember } from "@/lib/services/assignees";
 import {
@@ -590,6 +596,11 @@ const UNGATED = [
   "listEnabledMorningBriefUserIds",
   "monthlyActivityChanges",
   "recordActivity",
+  "recordCompletedActivity",
+  "recordCreatedActivity",
+  "recordDeletedActivity",
+  "recordMovedActivity",
+  "recordReopenedActivity",
   "recordUpdateActivity",
   "setMorningBriefSchedule",
   "taskActivityChanges",
@@ -750,6 +761,51 @@ describe("authorization contract", () => {
       entityId: randomUUID(),
       action: "created",
       details: { title: "Task" },
+    });
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityType: "task",
+      entityId: randomUUID(),
+      title: "Task",
+      changes: { title: { from: "Old", to: "Task" } },
+    });
+    await recordCreatedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityType: "note",
+      entityId: randomUUID(),
+      title: "Note",
+    });
+    await recordDeletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityType: "note",
+      entityId: randomUUID(),
+      title: "Note",
+    });
+    await recordCompletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityType: "task",
+      entityId: randomUUID(),
+      title: "Task",
+    });
+    await recordReopenedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityId: randomUUID(),
+      title: "Task",
+    });
+    await recordMovedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: owner.id,
+      entityId: randomUUID(),
+      title: "Task",
+      fromSectionId: randomUUID(),
+      toSectionId: randomUUID(),
+      fromSectionName: "Daily",
+      toSectionName: "Errands",
     });
 
     expect(membershipMocks.requireMembership).not.toHaveBeenCalled();
