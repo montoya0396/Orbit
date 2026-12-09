@@ -2,8 +2,6 @@ import "server-only";
 
 import { generateText } from "ai";
 
-import type { MorningBrief } from "@/lib/services/morning-brief";
-
 const MODEL = "nvidia/nemotron-3.5-lightning-free";
 
 /** One model call is one try. The SDK would otherwise retry twice on its own. */
@@ -21,27 +19,20 @@ const INSTRUCTIONS = [
   "Do not add, drop, or rename items. Orbit writes the lists.",
 ].join(" ");
 
+export interface MorningBriefModelInput {
+  dueToday: boolean;
+  overdue: { count: number; oldestDays: number } | null;
+}
+
 /**
- * Titles and dates only, plus the due-today flag and the overdue fact.
- * Email, user id, and any other field on the brief stay out of the prompt.
+ * Facts only. Orbit owns the lists.
  */
-function modelPayload(brief: MorningBrief) {
-  const overdue = brief.overdue;
+function modelPayload(input: MorningBriefModelInput) {
   return {
-    dueToday: brief.dueToday,
-    overdue: overdue
-      ? { count: overdue.count, oldestDays: overdue.oldestDays }
+    dueToday: input.dueToday,
+    overdue: input.overdue
+      ? { count: input.overdue.count, oldestDays: input.overdue.oldestDays }
       : null,
-    spaces: brief.spaces.map((space) => ({
-      name: space.name,
-      groups: space.groups.map((group) => ({
-        kind: group.kind,
-        items: group.items.map((item) => ({
-          title: item.title,
-          date: item.date,
-        })),
-      })),
-    })),
   };
 }
 
@@ -54,9 +45,9 @@ function modelPayload(brief: MorningBrief) {
  * A missing Gateway key fails the tries the same way.
  */
 export async function writeMorningBriefMessage(
-  brief: MorningBrief,
+  input: MorningBriefModelInput,
 ): Promise<MorningBriefModelResult> {
-  const prompt = JSON.stringify(modelPayload(brief));
+  const prompt = JSON.stringify(modelPayload(input));
   let reason = "rejected";
   let failure: unknown;
 
@@ -88,7 +79,7 @@ export async function writeMorningBriefMessage(
     }
   }
 
-  console.error(skipLog(reason, failure, brief, prompt));
+  console.error(skipLog(reason, failure, prompt));
   return { message: null, reason };
 }
 
@@ -129,12 +120,7 @@ const GATEWAY_TYPE = /^[A-Za-z0-9_-]{1,64}$/;
 
 type GatewayFields = { type: string | null; message: string | null };
 
-function skipLog(
-  reason: string,
-  error: unknown,
-  brief: MorningBrief,
-  prompt: string,
-): string {
+function skipLog(reason: string, error: unknown, prompt: string): string {
   const line = `Morning brief model skipped: ${reason}`;
   if (reason === "timeout" || reason === "empty") return line;
 
@@ -143,38 +129,22 @@ function skipLog(
   if (gateway.type && GATEWAY_TYPE.test(gateway.type)) {
     parts.push(`type=${gateway.type}`);
   }
-  const message = logMessage(gateway.message, brief, prompt);
+  const message = logMessage(gateway.message, prompt);
   if (message) parts.push(`message=${message}`);
   return parts.join(" ");
 }
 
 /**
- * Collapse whitespace first, then drop anything that repeats the prompt,
- * a space name, or an item title. Keep at most 160 characters.
+ * Collapse whitespace first, then drop anything that repeats the prompt.
+ * Keep at most 160 characters.
  */
-function logMessage(
-  candidate: string | null,
-  brief: MorningBrief,
-  prompt: string,
-): string | null {
+function logMessage(candidate: string | null, prompt: string): string | null {
   if (!candidate) return null;
   const line = candidate.replace(/\s+/g, " ").trim();
-  if (!line || (prompt && line.includes(prompt)) || mentionsBrief(line, brief)) {
+  if (!line || (prompt && line.includes(prompt))) {
     return null;
   }
   return line.slice(0, 160);
-}
-
-function mentionsBrief(line: string, brief: MorningBrief): boolean {
-  for (const space of brief.spaces) {
-    if (space.name && line.includes(space.name)) return true;
-    for (const group of space.groups) {
-      for (const item of group.items) {
-        if (item.title && line.includes(item.title)) return true;
-      }
-    }
-  }
-  return false;
 }
 
 function gatewayFields(error: unknown): GatewayFields {

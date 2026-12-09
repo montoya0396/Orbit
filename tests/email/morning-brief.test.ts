@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateText } from "ai";
 
-import { writeMorningBriefMessage } from "@/lib/ai/morning-brief";
+import {
+  writeMorningBriefMessage,
+  type MorningBriefModelInput,
+} from "@/lib/ai/morning-brief";
 import { sendEmail } from "@/lib/email/mailer";
 import {
   morningBriefEmail,
@@ -22,6 +25,7 @@ const PLANTED_USER_ID = "user-planted-9f3c";
 const PLANTED_NOTE = "NOTE_BODY_DO_NOT_SEND";
 const PLANTED_ENTITY_ID = "entity-planted-9f3c";
 
+/** Full brief for morningBriefEmail / sendMorningBriefEmail only. */
 const listed: MorningBrief = {
   spaces: [
     {
@@ -56,20 +60,9 @@ const listed: MorningBrief = {
   dueToday: true,
 };
 
-function sampleBrief(dueToday = false): MorningBrief {
+/** Narrow model input for writeMorningBriefMessage only. */
+function sampleModelInput(dueToday = false): MorningBriefModelInput {
   return {
-    spaces: [
-      {
-        name: "Home",
-        today: "2026-03-14",
-        groups: [
-          {
-            kind: "due",
-            items: [{ title: "Pay rent", date: "2026-03-14" }],
-          },
-        ],
-      },
-    ],
     overdue: { count: 2, oldestDays: 4 },
     dueToday,
   };
@@ -99,7 +92,7 @@ describe("writeMorningBriefMessage", () => {
         });
       });
 
-      const pending = writeMorningBriefMessage(sampleBrief());
+      const pending = writeMorningBriefMessage(sampleModelInput());
       await vi.advanceTimersByTimeAsync(7999);
       expect(generateText).toHaveBeenCalledTimes(1);
       const signal = vi.mocked(generateText).mock.calls[0]?.[0].abortSignal;
@@ -123,7 +116,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected",
       });
@@ -135,7 +128,6 @@ describe("writeMorningBriefMessage", () => {
       ]);
       const logged = String(error.mock.calls[0]?.[0]);
       expect(logged).not.toContain("type=");
-      expect(logged).not.toContain("Pay rent");
       expect(log).not.toHaveBeenCalled();
     } finally {
       log.mockRestore();
@@ -158,7 +150,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected:403",
       });
@@ -189,7 +181,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected:403",
       });
@@ -200,18 +192,22 @@ describe("writeMorningBriefMessage", () => {
       ]);
       const logged = String(error.mock.calls[0]?.[0]);
       expect(logged).not.toContain("wrapper");
-      expect(logged).not.toContain("Pay rent");
     } finally {
       error.mockRestore();
     }
   });
 
-  it("drops a gateway message that repeats a brief title", async () => {
+  it("drops a gateway message that repeats the prompt", async () => {
+    const input = sampleModelInput();
+    const prompt = JSON.stringify({
+      dueToday: input.dueToday,
+      overdue: input.overdue,
+    });
     const refused = Object.assign(new Error("gateway down"), {
       data: {
         error: {
           type: "invalid_request_error",
-          message: "Do not mention Pay rent",
+          message: `Rejected input ${prompt}`,
         },
       },
     });
@@ -219,7 +215,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(input)).resolves.toEqual({
         message: null,
         reason: "rejected",
       });
@@ -229,68 +225,9 @@ describe("writeMorningBriefMessage", () => {
         ],
       ]);
       const logged = String(error.mock.calls[0]?.[0]);
-      expect(logged).not.toContain("Pay rent");
       expect(logged).not.toContain("message=");
+      expect(logged).not.toContain(prompt);
       expect(logged).not.toContain("gateway down");
-    } finally {
-      error.mockRestore();
-    }
-  });
-
-  it("drops a title that only matches after the message is one line", async () => {
-    const refused = Object.assign(new Error("gateway down"), {
-      responseBody: JSON.stringify({
-        error: {
-          type: "invalid_request_error",
-          message: "See Pay\nrent today",
-        },
-      }),
-    });
-    vi.mocked(generateText).mockRejectedValue(refused);
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
-        message: null,
-        reason: "rejected",
-      });
-      expect(error.mock.calls).toEqual([
-        [
-          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=invalid_request_error",
-        ],
-      ]);
-      const logged = String(error.mock.calls[0]?.[0]);
-      expect(logged).not.toContain("Pay rent");
-      expect(logged).not.toContain("gateway down");
-    } finally {
-      error.mockRestore();
-    }
-  });
-
-  it("drops a gateway message that repeats a space name", async () => {
-    const refused = Object.assign(new Error("gateway down"), {
-      responseBody: JSON.stringify({
-        error: {
-          type: "invalid_request_error",
-          message: "Welcome Home",
-        },
-      }),
-    });
-    vi.mocked(generateText).mockRejectedValue(refused);
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
-        message: null,
-        reason: "rejected",
-      });
-      expect(error.mock.calls).toEqual([
-        [
-          "Morning brief model skipped: rejected model=nvidia/nemotron-3.5-lightning-free type=invalid_request_error",
-        ],
-      ]);
-      expect(String(error.mock.calls[0]?.[0])).not.toContain("Home");
-      expect(String(error.mock.calls[0]?.[0])).not.toContain("gateway down");
     } finally {
       error.mockRestore();
     }
@@ -316,7 +253,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected:403",
       });
@@ -347,7 +284,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected:403",
       });
@@ -381,7 +318,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected",
       });
@@ -412,7 +349,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected",
       });
@@ -446,7 +383,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected",
       });
@@ -469,7 +406,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "rejected:502",
       });
@@ -490,7 +427,7 @@ describe("writeMorningBriefMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      await expect(writeMorningBriefMessage(sampleBrief())).resolves.toEqual({
+      await expect(writeMorningBriefMessage(sampleModelInput())).resolves.toEqual({
         message: null,
         reason: "empty",
       });
@@ -515,7 +452,7 @@ describe("writeMorningBriefMessage", () => {
         });
       });
 
-      const pending = writeMorningBriefMessage(sampleBrief());
+      const pending = writeMorningBriefMessage(sampleModelInput());
       for (let attempt = 0; attempt < 3; attempt += 1) {
         await vi.advanceTimersByTimeAsync(8000);
       }
@@ -541,7 +478,7 @@ describe("writeMorningBriefMessage", () => {
       >);
 
     await expect(
-      writeMorningBriefMessage(sampleBrief(true)),
+      writeMorningBriefMessage(sampleModelInput(true)),
     ).resolves.toEqual({ message: "Keep organizing.", reason: null });
     expect(generateText).toHaveBeenCalledTimes(2);
   });
@@ -556,37 +493,29 @@ describe("writeMorningBriefMessage", () => {
       >);
 
     await expect(
-      writeMorningBriefMessage(sampleBrief()),
+      writeMorningBriefMessage(sampleModelInput()),
     ).resolves.toEqual({ message: "Second line.", reason: null });
     expect(generateText).toHaveBeenCalledTimes(2);
   });
 
-  it("sends the gateway model, training off, and titles with dates", async () => {
+  it("sends the gateway model, training off, and dueToday with overdue", async () => {
     vi.mocked(generateText).mockResolvedValue({
       text: "Something is due today.",
     } as Awaited<ReturnType<typeof generateText>>);
 
-    const item = { title: "Pay rent", date: "2026-03-14" };
-    const brief: MorningBrief = {
-      spaces: [
-        {
-          name: "Home",
-          today: "2026-03-14",
-          groups: [{ kind: "due", items: [item] }],
-        },
-      ],
-      overdue: { count: 2, oldestDays: 4 },
+    const overdue = { count: 2, oldestDays: 4 };
+    const input: MorningBriefModelInput = {
+      overdue,
       dueToday: true,
     };
-    Object.assign(item, { id: PLANTED_ENTITY_ID, note: PLANTED_NOTE });
-    Object.assign(brief.spaces[0]!, { id: PLANTED_ENTITY_ID });
-    Object.assign(brief.overdue!, { note: PLANTED_NOTE });
-    Object.assign(brief, {
+    Object.assign(overdue, { note: PLANTED_NOTE, id: PLANTED_ENTITY_ID });
+    Object.assign(input, {
       email: PLANTED_EMAIL,
       userId: PLANTED_USER_ID,
+      spaces: [{ name: "Home", id: PLANTED_ENTITY_ID, note: PLANTED_NOTE }],
     });
 
-    await writeMorningBriefMessage(brief);
+    await writeMorningBriefMessage(input);
 
     expect(generateText).toHaveBeenCalledTimes(1);
     const request = vi.mocked(generateText).mock.calls[0]?.[0];
@@ -597,19 +526,11 @@ describe("writeMorningBriefMessage", () => {
     });
 
     const payload = JSON.parse(String(request?.prompt));
-    expect(payload.dueToday).toBe(true);
-    expect(payload.overdue).toEqual({ count: 2, oldestDays: 4 });
-    expect(payload.spaces).toEqual([
-      {
-        name: "Home",
-        groups: [
-          {
-            kind: "due",
-            items: [{ title: "Pay rent", date: "2026-03-14" }],
-          },
-        ],
-      },
-    ]);
+    expect(payload).toEqual({
+      dueToday: true,
+      overdue: { count: 2, oldestDays: 4 },
+    });
+    expect(payload).not.toHaveProperty("spaces");
 
     const serialized = JSON.stringify(request);
     expect(serialized).not.toContain(PLANTED_EMAIL);
