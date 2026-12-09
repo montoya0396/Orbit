@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
+  noteActivityChanges,
   recordActivity,
   type ActivityDetails,
   type ActivityFieldChange,
@@ -256,14 +257,5 @@ function noteFieldChanges(
   current: NoteRow,
   supplied: Partial<Pick<NoteRow, "title" | "body">>,
 ): Record<string, ActivityFieldChange> | undefined {
-  const changes: Record<string, ActivityFieldChange> = {};
-
-  if (supplied.title !== undefined && supplied.title !== current.title) {
-    changes.title = { from: current.title, to: supplied.title };
-  }
-  if (supplied.body !== undefined && supplied.body !== current.body) {
-    changes.body = { from: current.body, to: supplied.body };
-  }
-
-  return Object.keys(changes).length > 0 ? changes : undefined;
+  return noteActivityChanges(current, supplied);
 }

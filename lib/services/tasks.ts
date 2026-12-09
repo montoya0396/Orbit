@@ -11,8 +11,8 @@ import {
 } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
-  assigneeActivityChange,
   recordActivity,
+  taskActivityChanges,
   type ActivityDetails,
   type ActivityFieldChange,
 } from "@/lib/services/activity";
@@ -431,24 +431,5 @@ async function taskFieldChanges(
   current: TaskRow,
   supplied: Partial<Pick<TaskRow, "title" | "dueOn" | "assigneeId">>,
 ): Promise<Record<string, ActivityFieldChange> | undefined> {
-  const changes: Record<string, ActivityFieldChange> = {};
-
-  if (supplied.title !== undefined && supplied.title !== current.title) {
-    changes.title = { from: current.title, to: supplied.title };
-  }
-  if (supplied.dueOn !== undefined && supplied.dueOn !== current.dueOn) {
-    changes.dueOn = { from: current.dueOn, to: supplied.dueOn };
-  }
-  if (
-    supplied.assigneeId !== undefined &&
-    supplied.assigneeId !== current.assigneeId
-  ) {
-    changes.assigneeId = await assigneeActivityChange(
-      executor,
-      current.assigneeId,
-      supplied.assigneeId,
-    );
-  }
-
-  return Object.keys(changes).length > 0 ? changes : undefined;
+  return taskActivityChanges(executor, current, supplied);
 }

@@ -6,11 +6,14 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, space, spaceMember, user } from "@/lib/db/schema";
 import {
+  activityUpdateAction,
   listActivity,
   listEntityActivity,
   listMonthlyCompletions,
   recordActivity,
+  recordUpdateActivity,
   type ActivityDetails,
+  type ActivityFieldChange,
 } from "@/lib/services/activity";
 import { completeMonthly, createMonthly } from "@/lib/services/monthlies";
 
@@ -351,6 +354,139 @@ describe("recordActivity", () => {
       .select({ id: activity.id })
       .from(activity)
       .where(eq(activity.entityId, entityId));
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("activityUpdateAction", () => {
+  it("returns assigned when the only change is assigneeId", () => {
+    const changes: Record<string, ActivityFieldChange> = {
+      assigneeId: { from: null, to: "user-1", toName: "Ada" },
+    };
+    expect(activityUpdateAction(changes)).toBe("assigned");
+  });
+
+  it("returns updated for multi-field or non-assignee changes", () => {
+    expect(
+      activityUpdateAction({
+        title: { from: "Old", to: "New" },
+      }),
+    ).toBe("updated");
+    expect(
+      activityUpdateAction({
+        assigneeId: { from: null, to: "user-1" },
+        title: { from: "Old", to: "New" },
+      }),
+    ).toBe("updated");
+    expect(activityUpdateAction({})).toBe("updated");
+  });
+});
+
+describe("recordUpdateActivity", () => {
+  beforeAll(migrateTestDb);
+  beforeEach(truncateAll);
+
+  async function seedSpace() {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const actor = await createUser({ email: "actor@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: owner.id,
+    });
+    return { owner, actor, space };
+  }
+
+  it("writes assigned when the only change is assigneeId", async () => {
+    const { actor, space } = await seedSpace();
+    const entityId = randomUUID();
+    const changes: Record<string, ActivityFieldChange> = {
+      assigneeId: { from: null, to: actor.id, toName: "Actor" },
+    };
+
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      title: "Paint colours",
+      changes,
+    });
+
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, entityId));
+
+    expect(row).toMatchObject({
+      action: "assigned",
+      details: { title: "Paint colours", changes },
+    });
+  });
+
+  it("writes updated for multi-field or non-assignee changes", async () => {
+    const { actor, space } = await seedSpace();
+    const titleOnlyId = randomUUID();
+    const multiId = randomUUID();
+
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "monthly",
+      entityId: titleOnlyId,
+      title: "Rent",
+      changes: { title: { from: "Old rent", to: "Rent" } },
+    });
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId: multiId,
+      title: "Paint colours",
+      changes: {
+        assigneeId: { from: null, to: actor.id },
+        title: { from: "Old", to: "Paint colours" },
+      },
+    });
+
+    const rows = await testDb
+      .select({
+        entityId: activity.entityId,
+        action: activity.action,
+      })
+      .from(activity)
+      .where(eq(activity.spaceId, space.id));
+
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { entityId: titleOnlyId, action: "updated" },
+        { entityId: multiId, action: "updated" },
+      ]),
+    );
+  });
+
+  it("does not insert when changes is undefined or empty", async () => {
+    const { actor, space } = await seedSpace();
+    const undefinedId = randomUUID();
+    const emptyId = randomUUID();
+
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "note",
+      entityId: undefinedId,
+      title: "Measurements",
+      changes: undefined,
+    });
+    await recordUpdateActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "note",
+      entityId: emptyId,
+      title: "Measurements",
+      changes: {},
+    });
+
+    const rows = await testDb.select({ id: activity.id }).from(activity);
     expect(rows).toEqual([]);
   });
 });

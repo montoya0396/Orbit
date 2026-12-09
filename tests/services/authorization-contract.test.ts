@@ -588,8 +588,11 @@ const UNGATED = [
   "findPreference",
   "getMorningBriefSchedule",
   "listEnabledMorningBriefUserIds",
+  "monthlyActivityChanges",
   "recordActivity",
+  "recordUpdateActivity",
   "setMorningBriefSchedule",
+  "taskActivityChanges",
 ] as const;
 
 const SERVICES_DIR = join(process.cwd(), "lib", "services");

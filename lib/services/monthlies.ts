@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
-  assigneeActivityChange,
+  monthlyActivityChanges,
   recordActivity,
   type ActivityDetails,
   type ActivityFieldChange,
@@ -410,33 +410,5 @@ async function monthlyFieldChanges(
     Pick<MonthlyRow, "title" | "body" | "dueDayOfMonth" | "assigneeId">
   >,
 ): Promise<Record<string, ActivityFieldChange> | undefined> {
-  const changes: Record<string, ActivityFieldChange> = {};
-
-  if (supplied.title !== undefined && supplied.title !== current.title) {
-    changes.title = { from: current.title, to: supplied.title };
-  }
-  if (supplied.body !== undefined && supplied.body !== current.body) {
-    changes.body = { from: current.body, to: supplied.body };
-  }
-  if (
-    supplied.dueDayOfMonth !== undefined &&
-    supplied.dueDayOfMonth !== current.dueDayOfMonth
-  ) {
-    changes.dueDayOfMonth = {
-      from: current.dueDayOfMonth,
-      to: supplied.dueDayOfMonth,
-    };
-  }
-  if (
-    supplied.assigneeId !== undefined &&
-    supplied.assigneeId !== current.assigneeId
-  ) {
-    changes.assigneeId = await assigneeActivityChange(
-      executor,
-      current.assigneeId,
-      supplied.assigneeId,
-    );
-  }
-
-  return Object.keys(changes).length > 0 ? changes : undefined;
+  return monthlyActivityChanges(executor, current, supplied);
 }
