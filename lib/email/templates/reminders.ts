@@ -4,7 +4,7 @@ import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { renderEmail, type RenderedEmail } from "./layout";
 
-/** Fields the Reminder layout needs. The scan candidate satisfies this. */
+/** Fields the Reminder layout needs. */
 export interface ReminderEmailInput {
   spaceId: string;
   spaceName: string;

@@ -7,6 +7,7 @@ import {
   type SpaceRole,
 } from "@/lib/db/schema";
 import { CREDENTIAL_PROVIDER_ID } from "@/lib/auth/access";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
 import { createSpace } from "@/lib/services/spaces";
 
 import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
@@ -139,7 +140,7 @@ describe("Space viewer context", () => {
       );
       expect(layoutData.members).toHaveLength(2);
       expect(layoutData.reminder).toEqual({
-        daysBefore: 3,
+        daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
         emailEnabled: true,
       });
     });
@@ -186,7 +187,7 @@ describe("Space viewer context", () => {
       expect(active.sections.length).toBeGreaterThan(0);
       expect(active.viewer.space.id).toBe(created.id);
       expect(active.reminder).toEqual({
-        daysBefore: 3,
+        daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
         emailEnabled: true,
       });
     });

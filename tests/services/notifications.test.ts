@@ -54,64 +54,70 @@ describe("Reminder notification service", () => {
       })
       .returning();
     // Default N=3: only nextDueOn === today+3 is included; N-1 / N+1 are not.
-    await testDb.insert(monthly).values([
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Rent",
-        dueDayOfMonth: 13,
-        nextDueOn: "2026-08-13",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Too soon (N-1)",
-        dueDayOfMonth: 12,
-        nextDueOn: "2026-08-12",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Too late (N+1)",
-        dueDayOfMonth: 14,
-        nextDueOn: "2026-08-14",
-      },
-    ]);
-    await testDb.insert(task).values([
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Overdue task",
-        dueOn: "2026-08-09",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Due today",
-        dueOn: "2026-08-10",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Completed task",
-        dueOn: "2026-08-09",
-        completedAt: new Date("2026-08-09T12:00:00Z"),
-        completedBy: owner.id,
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: customTasks.id,
-        sectionKind: "tasks",
-        title: "Custom dated Task",
-        dueOn: "2026-08-10",
-      },
-    ]);
+    const [rentMonthly] = await testDb
+      .insert(monthly)
+      .values([
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Rent",
+          dueDayOfMonth: 13,
+          nextDueOn: "2026-08-13",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Too soon (N-1)",
+          dueDayOfMonth: 12,
+          nextDueOn: "2026-08-12",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Too late (N+1)",
+          dueDayOfMonth: 14,
+          nextDueOn: "2026-08-14",
+        },
+      ])
+      .returning();
+    const [overdueTask, dueTodayTask, , customDatedTask] = await testDb
+      .insert(task)
+      .values([
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Overdue task",
+          dueOn: "2026-08-09",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Due today",
+          dueOn: "2026-08-10",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Completed task",
+          dueOn: "2026-08-09",
+          completedAt: new Date("2026-08-09T12:00:00Z"),
+          completedBy: owner.id,
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: customTasks.id,
+          sectionKind: "tasks",
+          title: "Custom dated Task",
+          dueOn: "2026-08-10",
+        },
+      ])
+      .returning();
 
     const candidates = await scanReminderCandidates(testDb, {
       now: new Date("2026-08-10T12:00:00Z"),
@@ -127,6 +133,11 @@ describe("Reminder notification service", () => {
           recipientEmail: owner.email,
           period: "2026-08",
           daysBefore: 3,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            rentMonthly.id,
+            "2026-08",
+          ),
         }),
         expect.objectContaining({
           kind: "daily_nudge",
@@ -134,6 +145,11 @@ describe("Reminder notification service", () => {
           recipientUserId: owner.id,
           recipientEmail: owner.email,
           period: "2026-08-10",
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            overdueTask.id,
+            "2026-08-10",
+          ),
         }),
         expect.objectContaining({
           kind: "daily_nudge",
@@ -142,6 +158,11 @@ describe("Reminder notification service", () => {
           recipientEmail: owner.email,
           period: "2026-08-10",
           dueOn: "2026-08-10",
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            dueTodayTask.id,
+            "2026-08-10",
+          ),
         }),
         expect.objectContaining({
           kind: "daily_nudge",
@@ -150,6 +171,11 @@ describe("Reminder notification service", () => {
           recipientEmail: owner.email,
           period: "2026-08-10",
           dueOn: "2026-08-10",
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            customDatedTask.id,
+            "2026-08-10",
+          ),
         }),
       ]),
     );
@@ -171,47 +197,53 @@ describe("Reminder notification service", () => {
       timezone: "UTC",
       ownerUserId: owner.id,
     });
-    await testDb.insert(monthly).values([
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "On the monthly day",
-        dueDayOfMonth: 13,
-        nextDueOn: "2026-08-13",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Monthly one day off",
-        dueDayOfMonth: 12,
-        nextDueOn: "2026-08-12",
-      },
-    ]);
-    await testDb.insert(task).values([
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Due three days ago",
-        dueOn: "2026-08-07",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Due four days ago",
-        dueOn: "2026-08-06",
-      },
-      {
-        spaceId: seeded.space.id,
-        sectionId: seeded.sections.daily.id,
-        sectionKind: "daily",
-        title: "Undated task",
-        dueOn: null,
-      },
-    ]);
+    const [onMonthlyDay] = await testDb
+      .insert(monthly)
+      .values([
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "On the monthly day",
+          dueDayOfMonth: 13,
+          nextDueOn: "2026-08-13",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Monthly one day off",
+          dueDayOfMonth: 12,
+          nextDueOn: "2026-08-12",
+        },
+      ])
+      .returning();
+    const [dueThreeDaysAgo] = await testDb
+      .insert(task)
+      .values([
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Due three days ago",
+          dueOn: "2026-08-07",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Due four days ago",
+          dueOn: "2026-08-06",
+        },
+        {
+          spaceId: seeded.space.id,
+          sectionId: seeded.sections.daily.id,
+          sectionKind: "daily",
+          title: "Undated task",
+          dueOn: null,
+        },
+      ])
+      .returning();
 
     const candidates = await scanReminderCandidates(testDb, {
       now: new Date("2026-08-10T12:00:00Z"),
@@ -225,6 +257,11 @@ describe("Reminder notification service", () => {
           dueOn: "2026-08-07",
           period: "2026-08-10",
           recipientUserId: owner.id,
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            dueThreeDaysAgo.id,
+            "2026-08-10",
+          ),
         }),
         expect.objectContaining({
           kind: "monthly_due",
@@ -232,6 +269,11 @@ describe("Reminder notification service", () => {
           dueOn: "2026-08-13",
           period: "2026-08",
           daysBefore: 3,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            onMonthlyDay.id,
+            "2026-08",
+          ),
         }),
       ]),
     );
@@ -306,6 +348,11 @@ describe("Reminder notification service", () => {
           recipientUserId: assignee.id,
           recipientEmail: assignee.email,
           daysBefore: 5,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            assigned.id,
+            "2026-08",
+          ),
         }),
       ]),
     );
@@ -328,6 +375,11 @@ describe("Reminder notification service", () => {
         expect.objectContaining({
           entityId: assigned.id,
           recipientUserId: assignee.id,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            assigned.id,
+            "2026-08",
+          ),
         }),
         expect.objectContaining({
           entityId: orphaned.id,
@@ -336,6 +388,11 @@ describe("Reminder notification service", () => {
           recipientUserId: owner.id,
           recipientEmail: owner.email,
           daysBefore: 3,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            orphaned.id,
+            "2026-08",
+          ),
         }),
       ]),
     );
@@ -366,32 +423,38 @@ describe("Reminder notification service", () => {
         daysBefore: 3,
       },
     ]);
-    await testDb.insert(monthly).values([
-      {
+    const [homeRent] = await testDb
+      .insert(monthly)
+      .values({
         spaceId: home.space.id,
         sectionId: home.sections.monthlies.id,
         sectionKind: "monthlies",
         title: "Home rent",
         dueDayOfMonth: 15,
         nextDueOn: "2026-08-15",
-      },
-      {
-        spaceId: work.space.id,
-        sectionId: work.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Work dues",
-        dueDayOfMonth: 13,
-        nextDueOn: "2026-08-13",
-      },
-      {
-        spaceId: work.space.id,
-        sectionId: work.sections.monthlies.id,
-        sectionKind: "monthlies",
-        title: "Work ignored at N=5",
-        dueDayOfMonth: 15,
-        nextDueOn: "2026-08-15",
-      },
-    ]);
+      })
+      .returning();
+    const [workDues] = await testDb
+      .insert(monthly)
+      .values([
+        {
+          spaceId: work.space.id,
+          sectionId: work.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Work dues",
+          dueDayOfMonth: 13,
+          nextDueOn: "2026-08-13",
+        },
+        {
+          spaceId: work.space.id,
+          sectionId: work.sections.monthlies.id,
+          sectionKind: "monthlies",
+          title: "Work ignored at N=5",
+          dueDayOfMonth: 15,
+          nextDueOn: "2026-08-15",
+        },
+      ])
+      .returning();
 
     const candidates = await scanReminderCandidates(testDb, {
       now: new Date("2026-08-10T12:00:00Z"),
@@ -403,11 +466,21 @@ describe("Reminder notification service", () => {
           spaceId: home.space.id,
           title: "Home rent",
           daysBefore: 5,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            homeRent.id,
+            "2026-08",
+          ),
         }),
         expect.objectContaining({
           spaceId: work.space.id,
           title: "Work dues",
           daysBefore: 3,
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            workDues.id,
+            "2026-08",
+          ),
         }),
       ]),
     );
@@ -422,21 +495,27 @@ describe("Reminder notification service", () => {
       timezone: "America/Los_Angeles",
       ownerUserId: owner.id,
     });
-    await testDb.insert(monthly).values({
-      spaceId: seeded.space.id,
-      sectionId: seeded.sections.monthlies.id,
-      sectionKind: "monthlies",
-      title: "Due after local midnight",
-      dueDayOfMonth: 15,
-      nextDueOn: "2026-08-15",
-    });
-    await testDb.insert(task).values({
-      spaceId: seeded.space.id,
-      sectionId: seeded.sections.daily.id,
-      sectionKind: "daily",
-      title: "Local overdue",
-      dueOn: "2026-08-11",
-    });
+    const [localMonthly] = await testDb
+      .insert(monthly)
+      .values({
+        spaceId: seeded.space.id,
+        sectionId: seeded.sections.monthlies.id,
+        sectionKind: "monthlies",
+        title: "Due after local midnight",
+        dueDayOfMonth: 15,
+        nextDueOn: "2026-08-15",
+      })
+      .returning();
+    const [localOverdue] = await testDb
+      .insert(task)
+      .values({
+        spaceId: seeded.space.id,
+        sectionId: seeded.sections.daily.id,
+        sectionKind: "daily",
+        title: "Local overdue",
+        dueOn: "2026-08-11",
+      })
+      .returning();
 
     const candidates = await scanReminderCandidates(testDb, {
       // This is Aug 12 in America/Los_Angeles, not Aug 13.
@@ -448,10 +527,20 @@ describe("Reminder notification service", () => {
         expect.objectContaining({
           kind: "monthly_due",
           dueOn: "2026-08-15",
+          idempotencyKey: reminderIdempotencyKey(
+            "monthly_due",
+            localMonthly.id,
+            "2026-08",
+          ),
         }),
         expect.objectContaining({
           kind: "daily_nudge",
           period: "2026-08-12",
+          idempotencyKey: reminderIdempotencyKey(
+            "daily_nudge",
+            localOverdue.id,
+            "2026-08-12",
+          ),
         }),
       ]),
     );
@@ -527,7 +616,7 @@ describe("Reminder notification service", () => {
         subject: "Orbit Reminder: Take out <recycling> is overdue",
         html: expect.stringContaining("&lt;recycling&gt;"),
       }),
-      { idempotencyKey: "daily_nudge:00000000-0000-0000-0000-000000000001:2026-08-10" },
+      { idempotencyKey: candidate.idempotencyKey },
     );
     expect(sendEmail.mock.calls[0]?.[0].html).toContain(
       `http://localhost:3000/spaces/${seeded.space.id}/upcoming`,

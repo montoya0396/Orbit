@@ -8,6 +8,7 @@ import {
 } from "@/app/api/v1/spaces/[spaceId]/notification-preferences/route";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { spaceMember } from "@/lib/db/schema";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
 
 import {
   apiTestLifecycle,
@@ -85,7 +86,7 @@ describe("Notification preferences API", () => {
     expect(defaults).toMatchObject({
       userId: readOnly.id,
       spaceId: space.id,
-      daysBefore: 3,
+      daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
       emailEnabled: true,
     });
 
@@ -122,7 +123,7 @@ describe("Notification preferences API", () => {
     const ownerPreference = await responseJson<PreferenceBody>(ownerResponse);
     expect(ownerPreference).toMatchObject({
       userId: owner.id,
-      daysBefore: 3,
+      daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
       emailEnabled: true,
     });
     expect(ownerPreference.id).not.toBe(defaults.id);
