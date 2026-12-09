@@ -6,15 +6,17 @@ import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
 import {
   section,
   task,
-  type ActivityAction,
   type SectionKind,
 } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
-  assigneeActivityChange,
-  recordActivity,
-  type ActivityDetails,
-  type ActivityFieldChange,
+  recordCompletedActivity,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordMovedActivity,
+  recordReopenedActivity,
+  recordUpdateActivity,
+  taskActivityChanges,
 } from "@/lib/services/activity";
 import { assertAssigneeIsMember } from "@/lib/services/assignees";
 
@@ -139,7 +141,13 @@ export async function createTask(
       })
       .returning();
 
-    await recordTaskActivity(tx, input, created.id, "created", { title });
+    await recordCreatedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "task",
+      entityId: created.id,
+      title,
+    });
     return created;
   });
 }
@@ -181,18 +189,15 @@ export async function updateTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    const changes = await taskFieldChanges(tx, current, updates);
-    if (changes) {
-      const assigneeOnly =
-        Object.keys(changes).length === 1 && changes.assigneeId !== undefined;
-      await recordTaskActivity(
-        tx,
-        input,
-        updated.id,
-        assigneeOnly ? "assigned" : "updated",
-        { title: updated.title, changes },
-      );
-    }
+    const changes = await taskActivityChanges(tx, current, updates);
+    await recordUpdateActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "task",
+      entityId: updated.id,
+      title: updated.title,
+      changes,
+    });
 
     return updated;
   });
@@ -215,7 +220,11 @@ export async function deleteTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordTaskActivity(tx, input, deleted.id, "deleted", {
+    await recordDeletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "task",
+      entityId: deleted.id,
       title: deleted.title,
     });
     return deleted;
@@ -240,7 +249,11 @@ export async function completeTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordTaskActivity(tx, input, completed.id, "completed", {
+    await recordCompletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "task",
+      entityId: completed.id,
       title: completed.title,
     });
     return completed;
@@ -265,7 +278,10 @@ export async function reopenTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordTaskActivity(tx, input, reopened.id, "reopened", {
+    await recordReopenedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityId: reopened.id,
       title: reopened.title,
     });
     return reopened;
@@ -294,13 +310,22 @@ export async function toggleTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordTaskActivity(
-      tx,
-      input,
-      toggled.id,
-      toggled.completedAt !== null ? "completed" : "reopened",
-      { title: toggled.title },
-    );
+    if (toggled.completedAt !== null) {
+      await recordCompletedActivity(tx, {
+        spaceId: input.spaceId,
+        actorUserId: input.userId,
+        entityType: "task",
+        entityId: toggled.id,
+        title: toggled.title,
+      });
+    } else {
+      await recordReopenedActivity(tx, {
+        spaceId: input.spaceId,
+        actorUserId: input.userId,
+        entityId: toggled.id,
+        title: toggled.title,
+      });
+    }
     return toggled;
   });
 }
@@ -346,7 +371,10 @@ export async function moveTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordTaskActivity(tx, input, moved.id, "moved", {
+    await recordMovedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityId: moved.id,
       title: moved.title,
       fromSectionId: fromSection.id,
       toSectionId: targetSection.id,
@@ -406,49 +434,4 @@ function normalizeTaskTitle(title: string): string {
     throw new TaskError("INVALID_TITLE", "Task title cannot be empty");
   }
   return normalized;
-}
-
-async function recordTaskActivity(
-  executor: OrbitExecutor,
-  input: { userId: string; spaceId: string },
-  taskId: string,
-  action: ActivityAction,
-  details: ActivityDetails,
-): Promise<void> {
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.userId,
-    entityType: "task",
-    entityId: taskId,
-    action,
-    details,
-  });
-}
-
-/** Diff of supplied fields against the stored row. Unchanged fields are omitted. */
-async function taskFieldChanges(
-  executor: OrbitExecutor,
-  current: TaskRow,
-  supplied: Partial<Pick<TaskRow, "title" | "dueOn" | "assigneeId">>,
-): Promise<Record<string, ActivityFieldChange> | undefined> {
-  const changes: Record<string, ActivityFieldChange> = {};
-
-  if (supplied.title !== undefined && supplied.title !== current.title) {
-    changes.title = { from: current.title, to: supplied.title };
-  }
-  if (supplied.dueOn !== undefined && supplied.dueOn !== current.dueOn) {
-    changes.dueOn = { from: current.dueOn, to: supplied.dueOn };
-  }
-  if (
-    supplied.assigneeId !== undefined &&
-    supplied.assigneeId !== current.assigneeId
-  ) {
-    changes.assigneeId = await assigneeActivityChange(
-      executor,
-      current.assigneeId,
-      supplied.assigneeId,
-    );
-  }
-
-  return Object.keys(changes).length > 0 ? changes : undefined;
 }

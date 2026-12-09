@@ -3,17 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { requireMembership } from "@/lib/spaces/membership";
 import { fetchNotes } from "@/lib/spaces/queries/fetch-notes";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
-import {
-  note,
-  section,
-  type ActivityAction,
-  type SectionKind,
-} from "@/lib/db/schema";
+import { note, section, type SectionKind } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import {
-  recordActivity,
-  type ActivityDetails,
-  type ActivityFieldChange,
+  noteActivityChanges,
+  recordCreatedActivity,
+  recordDeletedActivity,
+  recordUpdateActivity,
 } from "@/lib/services/activity";
 
 export type NoteSectionKind = "notes" | "mixed";
@@ -114,7 +110,13 @@ export async function createNote(
       })
       .returning();
 
-    await recordNoteActivity(tx, input, created.id, "created", { title });
+    await recordCreatedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "note",
+      entityId: created.id,
+      title,
+    });
     return created;
   });
 }
@@ -147,13 +149,15 @@ export async function updateNote(
       throw new NoteError("NOTE_NOT_FOUND", "Note was not found");
     }
 
-    const changes = noteFieldChanges(current, updates);
-    if (changes) {
-      await recordNoteActivity(tx, input, updated.id, "updated", {
-        title: updated.title,
-        changes,
-      });
-    }
+    const changes = noteActivityChanges(current, updates);
+    await recordUpdateActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "note",
+      entityId: updated.id,
+      title: updated.title,
+      changes,
+    });
 
     return updated;
   });
@@ -176,7 +180,11 @@ export async function deleteNote(
       throw new NoteError("NOTE_NOT_FOUND", "Note was not found");
     }
 
-    await recordNoteActivity(tx, input, deleted.id, "deleted", {
+    await recordDeletedActivity(tx, {
+      spaceId: input.spaceId,
+      actorUserId: input.userId,
+      entityType: "note",
+      entityId: deleted.id,
       title: deleted.title,
     });
     return deleted;
@@ -232,38 +240,4 @@ function normalizeNoteTitle(title: string): string {
     throw new NoteError("INVALID_TITLE", "Note title cannot be empty");
   }
   return normalized;
-}
-
-async function recordNoteActivity(
-  executor: OrbitExecutor,
-  input: { userId: string; spaceId: string },
-  noteId: string,
-  action: ActivityAction,
-  details: ActivityDetails,
-): Promise<void> {
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.userId,
-    entityType: "note",
-    entityId: noteId,
-    action,
-    details,
-  });
-}
-
-/** Diff of supplied fields against the stored row. Unchanged fields are omitted. */
-function noteFieldChanges(
-  current: NoteRow,
-  supplied: Partial<Pick<NoteRow, "title" | "body">>,
-): Record<string, ActivityFieldChange> | undefined {
-  const changes: Record<string, ActivityFieldChange> = {};
-
-  if (supplied.title !== undefined && supplied.title !== current.title) {
-    changes.title = { from: current.title, to: supplied.title };
-  }
-  if (supplied.body !== undefined && supplied.body !== current.body) {
-    changes.body = { from: current.body, to: supplied.body };
-  }
-
-  return Object.keys(changes).length > 0 ? changes : undefined;
 }

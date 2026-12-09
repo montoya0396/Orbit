@@ -72,6 +72,202 @@ export async function recordActivity(
   });
 }
 
+/** assigned when the only change is assigneeId; otherwise updated. */
+export function activityUpdateAction(
+  changes: Record<string, ActivityFieldChange>,
+): "assigned" | "updated" {
+  return Object.keys(changes).length === 1 && changes.assigneeId !== undefined
+    ? "assigned"
+    : "updated";
+}
+
+/**
+ * Records an update Activity when there is at least one field change.
+ * No-op when `changes` is undefined or empty. Does not check membership.
+ */
+export async function recordUpdateActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+    changes: Record<string, ActivityFieldChange> | undefined;
+  },
+): Promise<void> {
+  const { changes } = input;
+  if (changes == null || Object.keys(changes).length === 0) return;
+
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: activityUpdateAction(changes),
+    details: { title: input.title, changes },
+  });
+}
+
+/**
+ * Records a created Activity. Does not check membership; the caller holds
+ * the transaction.
+ */
+export async function recordCreatedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "created",
+    details: { title: input.title },
+  });
+}
+
+/**
+ * Records a deleted Activity. Optional `cause` / `sectionName` support
+ * Section cascade deletes. Does not check membership; the caller holds the
+ * transaction.
+ */
+export async function recordDeletedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+    cause?: "section_deleted";
+    sectionName?: string;
+  },
+): Promise<void> {
+  const details: ActivityDetails = { title: input.title };
+  if (input.cause !== undefined) details.cause = input.cause;
+  if (input.sectionName !== undefined) details.sectionName = input.sectionName;
+
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "deleted",
+    details,
+  });
+}
+
+/**
+ * Records a completed Activity for a Task or Monthly. Optional `period` and
+ * completion detail fields are for Monthlies. Does not check membership; the
+ * caller holds the transaction.
+ */
+export async function recordCompletedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    title: string;
+    /** Calendar date (`YYYY-MM-DD`). Set for Monthly completion. */
+    period?: string;
+    dueDayOfMonth?: number;
+    previousNextDueOn?: string;
+    nextDueOn?: string;
+    previousLastCompletedAt?: string | null;
+    previousLastCompletedBy?: string | null;
+  },
+): Promise<void> {
+  const details: ActivityDetails = { title: input.title };
+  if (input.dueDayOfMonth !== undefined) {
+    details.dueDayOfMonth = input.dueDayOfMonth;
+  }
+  if (input.previousNextDueOn !== undefined) {
+    details.previousNextDueOn = input.previousNextDueOn;
+  }
+  if (input.nextDueOn !== undefined) details.nextDueOn = input.nextDueOn;
+  if (input.previousLastCompletedAt !== undefined) {
+    details.previousLastCompletedAt = input.previousLastCompletedAt;
+  }
+  if (input.previousLastCompletedBy !== undefined) {
+    details.previousLastCompletedBy = input.previousLastCompletedBy;
+  }
+
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: "completed",
+    period: input.period,
+    details,
+  });
+}
+
+/**
+ * Records a reopened Activity for a Task. Does not check membership; the
+ * caller holds the transaction.
+ */
+export async function recordReopenedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityId: string;
+    title: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: "task",
+    entityId: input.entityId,
+    action: "reopened",
+    details: { title: input.title },
+  });
+}
+
+/**
+ * Records a moved Activity for a Task. Does not check membership; the caller
+ * holds the transaction.
+ */
+export async function recordMovedActivity(
+  executor: OrbitExecutor,
+  input: {
+    spaceId: string;
+    actorUserId: string;
+    entityId: string;
+    title: string;
+    fromSectionId: string;
+    toSectionId: string;
+    fromSectionName: string;
+    toSectionName: string;
+  },
+): Promise<void> {
+  await recordActivity(executor, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    entityType: "task",
+    entityId: input.entityId,
+    action: "moved",
+    details: {
+      title: input.title,
+      fromSectionId: input.fromSectionId,
+      toSectionId: input.toSectionId,
+      fromSectionName: input.fromSectionName,
+      toSectionName: input.toSectionName,
+    },
+  });
+}
+
 /** Snapshots Assignee names from `user`. Clearing omits `toName`. */
 export async function assigneeActivityChange(
   executor: OrbitExecutor,
@@ -94,6 +290,102 @@ export async function assigneeActivityChange(
   if (fromName !== undefined) change.fromName = fromName;
   if (toName !== undefined) change.toName = toName;
   return change;
+}
+
+/** Diff of supplied fields against the stored row. Unchanged fields are omitted. */
+export async function taskActivityChanges(
+  executor: OrbitExecutor,
+  current: { title: string; dueOn: string | null; assigneeId: string | null },
+  supplied: Partial<{ title: string; dueOn: string | null; assigneeId: string | null }>,
+): Promise<Record<string, ActivityFieldChange> | undefined> {
+  const changes: Record<string, ActivityFieldChange> = {};
+
+  if (supplied.title !== undefined && supplied.title !== current.title) {
+    changes.title = { from: current.title, to: supplied.title };
+  }
+  if (supplied.dueOn !== undefined && supplied.dueOn !== current.dueOn) {
+    changes.dueOn = { from: current.dueOn, to: supplied.dueOn };
+  }
+  if (
+    supplied.assigneeId !== undefined &&
+    supplied.assigneeId !== current.assigneeId
+  ) {
+    changes.assigneeId = await assigneeActivityChange(
+      executor,
+      current.assigneeId,
+      supplied.assigneeId,
+    );
+  }
+
+  return Object.keys(changes).length > 0 ? changes : undefined;
+}
+
+/**
+ * Diff of supplied fields against the stored row. Unchanged fields are omitted.
+ * Recomputed `nextDueOn` is not a change: a due day that already matches skips
+ * Activity even when the stored next due date is rewritten.
+ */
+export async function monthlyActivityChanges(
+  executor: OrbitExecutor,
+  current: {
+    title: string;
+    body: string;
+    dueDayOfMonth: number;
+    assigneeId: string | null;
+  },
+  supplied: Partial<{
+    title: string;
+    body: string;
+    dueDayOfMonth: number;
+    assigneeId: string | null;
+  }>,
+): Promise<Record<string, ActivityFieldChange> | undefined> {
+  const changes: Record<string, ActivityFieldChange> = {};
+
+  if (supplied.title !== undefined && supplied.title !== current.title) {
+    changes.title = { from: current.title, to: supplied.title };
+  }
+  if (supplied.body !== undefined && supplied.body !== current.body) {
+    changes.body = { from: current.body, to: supplied.body };
+  }
+  if (
+    supplied.dueDayOfMonth !== undefined &&
+    supplied.dueDayOfMonth !== current.dueDayOfMonth
+  ) {
+    changes.dueDayOfMonth = {
+      from: current.dueDayOfMonth,
+      to: supplied.dueDayOfMonth,
+    };
+  }
+  if (
+    supplied.assigneeId !== undefined &&
+    supplied.assigneeId !== current.assigneeId
+  ) {
+    changes.assigneeId = await assigneeActivityChange(
+      executor,
+      current.assigneeId,
+      supplied.assigneeId,
+    );
+  }
+
+  return Object.keys(changes).length > 0 ? changes : undefined;
+}
+
+/** Diff of supplied fields against the stored row. Unchanged fields are omitted. */
+export function noteActivityChanges(
+  current: { title: string; body: string },
+  supplied: Partial<{ title: string; body: string }>,
+): Record<string, ActivityFieldChange> | undefined {
+  const changes: Record<string, ActivityFieldChange> = {};
+
+  if (supplied.title !== undefined && supplied.title !== current.title) {
+    changes.title = { from: current.title, to: supplied.title };
+  }
+  if (supplied.body !== undefined && supplied.body !== current.body) {
+    changes.body = { from: current.body, to: supplied.body };
+  }
+
+  return Object.keys(changes).length > 0 ? changes : undefined;
 }
 
 const DEFAULT_ACTIVITY_LIMIT = 40;
