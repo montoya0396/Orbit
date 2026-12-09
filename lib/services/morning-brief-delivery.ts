@@ -77,7 +77,10 @@ export async function deliverMorningBrief(
   if (existing?.modelSkipped) {
     message = null;
   } else {
-    const result = await writeMorningBriefMessage(brief);
+    const result = await writeMorningBriefMessage({
+      dueToday: brief.dueToday,
+      overdue: brief.overdue,
+    });
     message = result.message;
     if (message === null) {
       await commitModelSkipped(db, userId, day, result.reason ?? "rejected");

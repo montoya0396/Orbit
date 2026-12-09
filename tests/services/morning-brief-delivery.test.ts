@@ -140,20 +140,8 @@ describe("Morning brief delivery", () => {
     expect(mocks.writeMorningBriefMessage.mock.calls).toEqual([
       [
         {
-          spaces: [
-            {
-              name: "Home",
-              today: CHICAGO_DAY,
-              groups: [
-                {
-                  kind: "due",
-                  items: [{ title: "Pay rent", date: CHICAGO_DAY }],
-                },
-              ],
-            },
-          ],
-          overdue: null,
           dueToday: true,
+          overdue: null,
         },
       ],
     ]);
