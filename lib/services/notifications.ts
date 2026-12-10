@@ -11,18 +11,30 @@ import {
   user,
 } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email/mailer";
-import { reminderEmail } from "@/lib/email/templates/reminders";
+import {
+  reminderEmail,
+  type ReminderEmailInput,
+} from "@/lib/email/templates/reminders";
 
 import {
   addDays,
   calendarDateInTimeZone,
   formatCalendarDate,
 } from "@/lib/calendar-date";
-import { findPreference } from "./notification-preferences";
-
-const DEFAULT_MONTHLY_DAYS_BEFORE = 3;
+import {
+  DEFAULT_MONTHLY_DAYS_BEFORE,
+  findPreference,
+} from "./notification-preferences";
 
 export type ReminderKind = "monthly_due" | "daily_nudge";
+
+export function reminderIdempotencyKey(
+  kind: ReminderKind,
+  entityId: string,
+  period: string,
+): string {
+  return `${kind}:${entityId}:${period}`;
+}
 
 export interface ReminderCandidate {
   spaceId: string;
@@ -30,6 +42,7 @@ export interface ReminderCandidate {
   kind: ReminderKind;
   entityId: string;
   period: string;
+  idempotencyKey: string;
   recipientUserId: string;
   recipientEmail: string;
   title: string;
@@ -87,12 +100,18 @@ export async function scanReminderCandidates(
       );
       if (currentMonthly.nextDueOn !== reminderDate) continue;
 
+      const period = currentMonthly.nextDueOn.slice(0, 7);
       candidates.push({
         spaceId: currentSpace.id,
         spaceName: currentSpace.name,
         kind: "monthly_due",
         entityId: currentMonthly.id,
-        period: currentMonthly.nextDueOn.slice(0, 7),
+        period,
+        idempotencyKey: reminderIdempotencyKey(
+          "monthly_due",
+          currentMonthly.id,
+          period,
+        ),
         recipientUserId: recipient.userId,
         recipientEmail: recipient.email,
         title: currentMonthly.title,
@@ -137,6 +156,11 @@ export async function scanReminderCandidates(
         kind: "daily_nudge",
         entityId: dueTask.id,
         period: todayString,
+        idempotencyKey: reminderIdempotencyKey(
+          "daily_nudge",
+          dueTask.id,
+          todayString,
+        ),
         recipientUserId: recipient.userId,
         recipientEmail: recipient.email,
         title: dueTask.title,
@@ -158,7 +182,7 @@ export async function sendReminder(
   input: SendReminderInput,
 ): Promise<typeof notificationLog.$inferSelect | null> {
   const candidate = input.candidate;
-  const idempotencyKey = `${candidate.kind}:${candidate.entityId}:${candidate.period}`;
+  const idempotencyKey = candidate.idempotencyKey;
 
   return db.transaction(async (tx) => {
     // Keep the check, delivery, and log write serialized for this candidate.
@@ -175,7 +199,7 @@ export async function sendReminder(
       .limit(1);
     if (existing) return existing;
 
-    const email = reminderEmail(candidate);
+    const email = reminderEmail(toReminderEmailInput(candidate));
     const delivery = await sendEmail(email, { idempotencyKey });
     if (delivery === "skipped") return null;
 
@@ -202,6 +226,19 @@ export async function sendReminder(
       .limit(1);
     return raceWinner ?? null;
   });
+}
+
+function toReminderEmailInput(candidate: ReminderCandidate): ReminderEmailInput {
+  return {
+    spaceId: candidate.spaceId,
+    spaceName: candidate.spaceName,
+    kind: candidate.kind,
+    period: candidate.period,
+    recipientEmail: candidate.recipientEmail,
+    title: candidate.title,
+    dueOn: candidate.dueOn,
+    daysBefore: candidate.daysBefore,
+  };
 }
 
 /** Scans and sends all candidates, returning the writes made or found. */

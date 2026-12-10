@@ -18,11 +18,10 @@ export const sendReminders = inngest.createFunction(
     );
 
     for (const candidate of candidates) {
-      const idempotencyKey = `${candidate.kind}:${candidate.entityId}:${candidate.period}`;
-      await step.run(idempotencyKey, async () => {
+      await step.run(candidate.idempotencyKey, async () => {
         await sendReminder(getDb(), { candidate });
         // The log row has Date fields and must not cross this step boundary.
-        return { idempotencyKey };
+        return { idempotencyKey: candidate.idempotencyKey };
       });
     }
 

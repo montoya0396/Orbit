@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/notification-preferences";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { spaceMember } from "@/lib/db/schema";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
 
 import {
   authenticateAs,
@@ -73,7 +74,7 @@ describe("notification preference actions", () => {
     if (!result.ok) throw new Error("Expected the read to succeed");
     expect(result.data.userId).toBe(s.readOnlyId);
     expect(result.data.spaceId).toBe(s.spaceId);
-    expect(result.data.daysBefore).toBe(3);
+    expect(result.data.daysBefore).toBe(DEFAULT_MONTHLY_DAYS_BEFORE);
     expect(result.data.emailEnabled).toBe(true);
     expect(getRevalidatePathMock()).not.toHaveBeenCalled();
   });
@@ -108,7 +109,7 @@ describe("notification preference actions", () => {
     expect(owner.ok).toBe(true);
     if (!owner.ok) throw new Error("Expected the Owner read to succeed");
     expect(owner.data.userId).toBe(s.ownerId);
-    expect(owner.data.daysBefore).toBe(3);
+    expect(owner.data.daysBefore).toBe(DEFAULT_MONTHLY_DAYS_BEFORE);
     expect(owner.data.emailEnabled).toBe(true);
     expect(getRevalidatePathMock()).toHaveBeenCalledTimes(1);
     expect(getRevalidatePathMock()).toHaveBeenCalledWith(
@@ -267,7 +268,7 @@ describe("notification preference actions", () => {
     if (!other.ok) throw new Error("Expected the read to succeed");
     expect(other.data.userId).toBe(s.ownerId);
     expect(other.data.spaceId).toBe(second.space.id);
-    expect(other.data.daysBefore).toBe(3);
+    expect(other.data.daysBefore).toBe(DEFAULT_MONTHLY_DAYS_BEFORE);
     expect(other.data.emailEnabled).toBe(true);
 
     const home = await getNotificationPreference({ spaceId: s.spaceId });

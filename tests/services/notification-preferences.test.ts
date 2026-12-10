@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { spaceMember } from "@/lib/db/schema";
 import {
+  DEFAULT_MONTHLY_DAYS_BEFORE,
   getNotificationPreference,
   updateNotificationPreference,
 } from "@/lib/services/notification-preferences";
@@ -41,7 +42,7 @@ describe("Notification preference services", () => {
     ).resolves.toMatchObject({
       userId: readOnly.id,
       spaceId: space.id,
-      daysBefore: 3,
+      daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
       emailEnabled: true,
     });
   });
@@ -119,7 +120,7 @@ describe("Notification preference services", () => {
         spaceId: work.space.id,
       }),
     ).resolves.toMatchObject({
-      daysBefore: 3,
+      daysBefore: DEFAULT_MONTHLY_DAYS_BEFORE,
       emailEnabled: true,
     });
   });
