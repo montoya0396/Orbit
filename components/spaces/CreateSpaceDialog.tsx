@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { createSpace } from "@/lib/actions/spaces";
+import { createSpace } from "@/lib/actions/spaces/spaces";
 import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { Dialog, DialogField } from "./Dialog";

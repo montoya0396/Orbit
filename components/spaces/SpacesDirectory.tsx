@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { deleteSpace, renameSpace } from "@/lib/actions/spaces";
+import { deleteSpace, renameSpace } from "@/lib/actions/spaces/spaces";
 import type { MorningBriefSchedule } from "@/lib/services/morning-brief/preference";
 import type { SpaceDirectoryEntry } from "@/lib/services/spaces/spaces";
 import {

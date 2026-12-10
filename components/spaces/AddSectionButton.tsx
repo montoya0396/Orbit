@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { createSection } from "@/lib/actions/sections";
+import { createSection } from "@/lib/actions/sections/sections";
 
 import { Dialog, DialogField, DialogRadioPills } from "./Dialog";
 

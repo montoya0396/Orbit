@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { deleteTask, updateTask } from "@/lib/actions/tasks";
-import { toggleComplete } from "@/lib/actions/toggle-complete";
+import { deleteTask, updateTask } from "@/lib/actions/tasks/tasks";
+import { toggleComplete } from "@/lib/actions/toggle-complete/toggle-complete";
 import { formatShortCalendarDate } from "@/lib/calendar-date";
 import { assigneeLabel } from "@/lib/spaces/assignee-label";
 

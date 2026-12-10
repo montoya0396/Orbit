@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { updateNotificationPreference } from "@/lib/actions/notification-preferences";
+import { updateNotificationPreference } from "@/lib/actions/notification-preferences/notification-preferences";
 
 import { Dialog, DialogField, DialogRadioPills } from "./Dialog";
 import type { ShareBarReminderPreference } from "./ShareBar";

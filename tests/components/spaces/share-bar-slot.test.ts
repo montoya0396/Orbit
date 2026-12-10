@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
 // ShareBar imports Server Actions that pull Better Auth at import-time.
-vi.mock("@/lib/actions/invites", () => ({
+vi.mock("@/lib/actions/invites/invites", () => ({
   sendInvite: vi.fn().mockResolvedValue({ ok: true, data: null }),
 }));
 
-vi.mock("@/lib/actions/members", () => ({
+vi.mock("@/lib/actions/members/members", () => ({
   listPendingInvites: vi.fn().mockResolvedValue({ ok: true, data: [] }),
   resendInvite: vi.fn().mockResolvedValue({ ok: true, data: null }),
   updateMemberRole: vi.fn().mockResolvedValue({ ok: true, data: null }),
@@ -15,12 +15,12 @@ vi.mock("@/lib/actions/members", () => ({
   leaveSpace: vi.fn().mockResolvedValue({ ok: true, data: null }),
 }));
 
-vi.mock("@/lib/actions/notification-preferences", () => ({
+vi.mock("@/lib/actions/notification-preferences/notification-preferences", () => ({
   getNotificationPreference: vi.fn().mockResolvedValue({ ok: true, data: null }),
   updateNotificationPreference: vi.fn().mockResolvedValue({ ok: true, data: null }),
 }));
 
-vi.mock("@/lib/actions/activity", () => ({
+vi.mock("@/lib/actions/activity/activity", () => ({
   listActivity: vi.fn().mockResolvedValue({
     ok: true,
     data: { entries: [], nextCursor: null },
