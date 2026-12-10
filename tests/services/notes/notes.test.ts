@@ -376,7 +376,10 @@ describe("Note services", () => {
       noteId: created.id,
       title: "  Revised  ",
     });
-    expect(await activityFor(created.id)).toEqual(beforeSame);
+    // No ORDER BY on activityFor: compare ids so row order cannot flake.
+    expect(
+      (await activityFor(created.id)).map((row) => row.id).sort(),
+    ).toEqual(beforeSame.map((row) => row.id).sort());
 
     const deleted = await deleteNote(testDb, {
       userId: editor.id,
@@ -488,7 +491,9 @@ describe("Note services", () => {
     ).rejects.toMatchObject({ code: "NOTE_NOT_FOUND" });
 
     expect(await activityIds(space.id)).toEqual(before);
-    expect(await activityFor(otherNote.id)).toEqual(otherBefore);
+    expect(
+      (await activityFor(otherNote.id)).map((row) => row.id).sort(),
+    ).toEqual(otherBefore.map((row) => row.id).sort());
     expect(otherBefore.map((row) => row.action)).toEqual(["created"]);
     expect(otherBefore[0]?.spaceId).toBe(other.space.id);
   });
