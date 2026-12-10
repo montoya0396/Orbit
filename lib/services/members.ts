@@ -559,7 +559,8 @@ export async function transferOwnership(
 /**
  * Lets a non-Owner leave when another Space remains. An Owner must transfer
  * ownership before leaving a Space with other Members; an empty Space must be
- * deleted instead. No Member may leave their last remaining Space.
+ * deleted instead. The Personal Space cannot be left by its Owner. No Member
+ * may leave their last remaining Space.
  */
 export async function leaveSpace(
   db: OrbitDb,
@@ -587,6 +588,18 @@ export async function leaveSpace(
       );
     }
     if (current.role === "owner") {
+      const [currentSpace] = await tx
+        .select({ isPersonal: space.isPersonal })
+        .from(space)
+        .where(eq(space.id, input.spaceId))
+        .limit(1);
+      if (currentSpace?.isPersonal) {
+        throw new MemberError(
+          "PERSONAL_SPACE",
+          "The Personal Space cannot be left",
+        );
+      }
+
       const otherMembers = await tx
         .select({ id: spaceMember.id })
         .from(spaceMember)
