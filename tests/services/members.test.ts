@@ -493,6 +493,81 @@ describe("Member and Invite services", () => {
     ).resolves.toMatchObject([{ userId: member.id, role: "owner" }]);
   });
 
+  it("refuses Owner leave of a Personal Space when another Space remains", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const editor = await createUser({ email: "editor@orbit.test" });
+    const personal = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: owner.id,
+    });
+
+    await expect(
+      leaveSpace(testDb, { userId: owner.id, spaceId: personal.space.id }),
+    ).rejects.toMatchObject({
+      code: "PERSONAL_SPACE",
+      message: "The Personal Space cannot be left",
+    });
+
+    await testDb.insert(spaceMember).values({
+      spaceId: personal.space.id,
+      userId: editor.id,
+      role: "editor",
+    });
+    await expect(
+      leaveSpace(testDb, { userId: owner.id, spaceId: personal.space.id }),
+    ).rejects.toMatchObject({
+      code: "PERSONAL_SPACE",
+      message: "The Personal Space cannot be left",
+    });
+  });
+
+  it("allows a non-Owner to leave a Personal Space when another Space remains", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const member = await createUser({ email: "member@orbit.test" });
+    const personal = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: personal.space.id,
+      userId: member.id,
+      role: "editor",
+    });
+    const other = await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: member.id,
+    });
+
+    await expect(
+      leaveSpace(testDb, { userId: member.id, spaceId: personal.space.id }),
+    ).resolves.toMatchObject({
+      userId: member.id,
+      spaceId: personal.space.id,
+    });
+    await expect(
+      listMembers(testDb, { userId: member.id, spaceId: other.space.id }),
+    ).resolves.toMatchObject([{ userId: member.id, role: "owner" }]);
+  });
+
+  it("still refuses leaving the last Space when it is Personal", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+
+    await expect(
+      leaveSpace(testDb, { userId: owner.id, spaceId: space.id }),
+    ).rejects.toMatchObject({ code: "LAST_SPACE" });
+  });
+
   it("rejects a duplicate pending Invite for the same Space and email", async () => {
     const owner = await createUser({ email: "owner@orbit.test" });
     const { space } = await createSpaceWithSystemSections(testDb, {

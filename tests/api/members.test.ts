@@ -372,6 +372,71 @@ describe("Members and Invites API", () => {
     );
   });
 
+  it("rejects Owner leave of a Personal Space when another Space remains", async () => {
+    const owner = await createUser({ email: "personal-leave-owner@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: owner.id,
+    });
+    authenticateAs(owner.id);
+
+    const leaveResponse = await leaveSpaceRoute(
+      new Request(`http://localhost/api/v1/spaces/${space.id}/members/leave`, {
+        method: "POST",
+      }),
+      spaceContext(space.id),
+    );
+
+    expect(leaveResponse.status).toBe(409);
+    await expect(responseJson<ErrorBody>(leaveResponse)).resolves.toMatchObject({
+      error: {
+        code: "PERSONAL_SPACE",
+        message: "The Personal Space cannot be left",
+      },
+    });
+  });
+
+  it("allows a non-Owner to leave a Personal Space when another Space remains", async () => {
+    const owner = await createUser({ email: "personal-host@orbit.test" });
+    const member = await createUser({ email: "personal-guest@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Personal",
+      ownerUserId: owner.id,
+      isPersonal: true,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: space.id,
+      userId: member.id,
+      role: "editor",
+    });
+    await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: member.id,
+    });
+    authenticateAs(member.id);
+
+    const leaveResponse = await leaveSpaceRoute(
+      new Request(`http://localhost/api/v1/spaces/${space.id}/members/leave`, {
+        method: "POST",
+      }),
+      spaceContext(space.id),
+    );
+
+    expect(leaveResponse.status).toBe(204);
+    expect(await leaveResponse.text()).toBe("");
+
+    const remaining = await testDb
+      .select({ userId: spaceMember.userId, role: spaceMember.role })
+      .from(spaceMember)
+      .where(eq(spaceMember.spaceId, space.id));
+    expect(remaining).toEqual([{ userId: owner.id, role: "owner" }]);
+  });
+
   it("allows Member reads but rejects non-Owner operations and non-member access", async () => {
     const { editor, outsider, owner, readOnly, space } = await seedSpace();
     authenticateAs(readOnly.id);
