@@ -6,7 +6,7 @@ import {
   deleteTask,
   getTask,
   updateTask,
-} from "@/lib/services/tasks";
+} from "@/lib/services/tasks/tasks";
 
 import {
   taskIdParamsSchema,

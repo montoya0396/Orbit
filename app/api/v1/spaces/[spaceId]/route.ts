@@ -6,7 +6,7 @@ import {
   deleteSpace,
   getSpace,
   updateSpaceTimezone,
-} from "@/lib/services/spaces";
+} from "@/lib/services/spaces/spaces";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import { updateSpaceBodySchema } from "../schema";

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { setMorningBriefSchedule as setMorningBriefScheduleService } from "@/lib/services/morning-brief-preference";
+import { setMorningBriefSchedule as setMorningBriefScheduleService } from "@/lib/services/morning-brief/preference";
 
 import { defineAction } from "./framework";
 

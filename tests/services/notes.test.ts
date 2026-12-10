@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, note, spaceMember } from "@/lib/db/schema";
-import { createCustomSection } from "@/lib/services/sections";
+import { createCustomSection } from "@/lib/services/sections/sections";
 import {
   createNote,
   deleteNote,
@@ -11,7 +11,7 @@ import {
   listNotes,
   NoteError,
   updateNote,
-} from "@/lib/services/notes";
+} from "@/lib/services/notes/notes";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

@@ -2,7 +2,7 @@ import { requireApiSession } from "@/lib/rest-api/auth";
 import { apiErrorResponse } from "@/lib/rest-api/errors";
 import { readRouteParams } from "@/lib/rest-api/validation";
 import { getDb } from "@/lib/db/client";
-import { leaveSpace } from "@/lib/services/members";
+import { leaveSpace } from "@/lib/services/members/members";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { monthly, section, task } from "@/lib/db/schema";
-import { createMonthly } from "@/lib/services/monthlies";
-import { createTask } from "@/lib/services/tasks";
+import { createMonthly } from "@/lib/services/monthlies/monthlies";
+import { createTask } from "@/lib/services/tasks/tasks";
 import { fetchUpcomingTimeline } from "@/lib/spaces/queries/fetch-upcoming-timeline";
 
 import { testDb, truncateAll } from "../../setup/db";

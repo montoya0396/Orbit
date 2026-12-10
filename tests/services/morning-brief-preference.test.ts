@@ -5,7 +5,7 @@ import { morningBriefPreference } from "@/lib/db/schema";
 import {
   getMorningBriefSchedule,
   setMorningBriefSchedule,
-} from "@/lib/services/morning-brief-preference";
+} from "@/lib/services/morning-brief/preference";
 
 import { expectPostgresConstraint } from "../setup/assertions";
 import { testDb, truncateAll } from "../setup/db";

@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import {
   createMonthly,
   listMonthlies,
-} from "@/lib/services/monthlies";
+} from "@/lib/services/monthlies/monthlies";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import { createMonthlyBodySchema } from "./schema";

@@ -7,7 +7,7 @@ import {
   deleteTask as deleteTaskService,
   moveTask as moveTaskService,
   updateTask as updateTaskService,
-} from "@/lib/services/tasks";
+} from "@/lib/services/tasks/tasks";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

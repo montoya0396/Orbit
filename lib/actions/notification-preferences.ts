@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   getNotificationPreference as getNotificationPreferenceService,
   updateNotificationPreference as updateNotificationPreferenceService,
-} from "@/lib/services/notification-preferences";
+} from "@/lib/services/notification-preferences/notification-preferences";
 
 import { defineAction } from "./framework";
 

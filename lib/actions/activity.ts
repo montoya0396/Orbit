@@ -6,7 +6,7 @@ import {
   listActivity as listActivityService,
   listEntityActivity as listEntityActivityService,
   type ActivityPage,
-} from "@/lib/services/activity";
+} from "@/lib/services/activity/activity";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

@@ -14,8 +14,8 @@ import {
 } from "@/lib/db/schema";
 import { sendMorningBriefEmail } from "@/lib/email/templates/morning-brief";
 
-import { buildMorningBrief } from "./morning-brief";
-import { getMorningBriefSchedule } from "./morning-brief-preference";
+import { buildMorningBrief } from "./brief";
+import { getMorningBriefSchedule } from "./preference";
 
 /**
  * User ids whose Morning brief is on. The cron lists these in one step, then

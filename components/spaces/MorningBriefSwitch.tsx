@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 
 import { setMorningBriefSchedule } from "@/lib/actions/morning-brief";
-import type { MorningBriefSchedule } from "@/lib/services/morning-brief-preference";
+import type { MorningBriefSchedule } from "@/lib/services/morning-brief/preference";
 import { normalizeTimeZone } from "@/lib/timezone";
 
 import { Dialog, DialogField } from "./Dialog";

@@ -19,8 +19,8 @@ import {
   recordUpdateActivity,
   type ActivityDetails,
   type ActivityFieldChange,
-} from "@/lib/services/activity";
-import { completeMonthly, createMonthly } from "@/lib/services/monthlies";
+} from "@/lib/services/activity/activity";
+import { completeMonthly, createMonthly } from "@/lib/services/monthlies/monthlies";
 
 import { expectPostgresConstraint } from "../setup/assertions";
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";

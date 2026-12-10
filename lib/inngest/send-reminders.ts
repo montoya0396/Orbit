@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db/client";
 import {
   scanReminderCandidates,
   sendReminder,
-} from "@/lib/services/notifications";
+} from "@/lib/services/notifications/notifications";
 
 import { inngest } from "./client";
 

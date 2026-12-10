@@ -12,7 +12,7 @@ import {
   transferOwnership as transferOwnershipService,
   updateMemberRole as updateMemberRoleService,
   type InvitePublicView,
-} from "@/lib/services/members";
+} from "@/lib/services/members/members";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

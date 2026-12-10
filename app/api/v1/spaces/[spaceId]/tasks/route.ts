@@ -2,7 +2,7 @@ import { requireApiSession } from "@/lib/rest-api/auth";
 import { apiErrorResponse } from "@/lib/rest-api/errors";
 import { parseJsonBody, parseSearchParams, readRouteParams } from "@/lib/rest-api/validation";
 import { getDb } from "@/lib/db/client";
-import { createTask, listTasks } from "@/lib/services/tasks";
+import { createTask, listTasks } from "@/lib/services/tasks/tasks";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import {

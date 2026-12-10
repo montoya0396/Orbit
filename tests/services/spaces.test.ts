@@ -16,7 +16,7 @@ import {
   listSpaces,
   renameSpace,
   updateSpaceTimezone,
-} from "@/lib/services/spaces";
+} from "@/lib/services/spaces/spaces";
 
 import { testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

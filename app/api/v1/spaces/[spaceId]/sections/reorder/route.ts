@@ -2,7 +2,7 @@ import { requireApiSession } from "@/lib/rest-api/auth";
 import { apiErrorResponse } from "@/lib/rest-api/errors";
 import { parseJsonBody, readRouteParams } from "@/lib/rest-api/validation";
 import { getDb } from "@/lib/db/client";
-import { reorderCustomSections } from "@/lib/services/sections";
+import { reorderCustomSections } from "@/lib/services/sections/sections";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import { reorderSectionsBodySchema } from "../schema";

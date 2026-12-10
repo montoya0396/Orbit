@@ -2,7 +2,7 @@ import { requireApiSession } from "@/lib/rest-api/auth";
 import { apiErrorResponse } from "@/lib/rest-api/errors";
 import { parseJsonBody, readRouteParams } from "@/lib/rest-api/validation";
 import { getDb } from "@/lib/db/client";
-import { inviteMember, listPendingInvites } from "@/lib/services/members";
+import { inviteMember, listPendingInvites } from "@/lib/services/members/members";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import { createInviteBodySchema } from "./schema";

@@ -10,7 +10,7 @@ import {
   recordCreatedActivity,
   recordDeletedActivity,
   recordUpdateActivity,
-} from "@/lib/services/activity";
+} from "@/lib/services/activity/activity";
 
 export type NoteSectionKind = "notes" | "mixed";
 export type NoteErrorCode =

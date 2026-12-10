@@ -6,7 +6,7 @@ import {
   DEFAULT_MONTHLY_DAYS_BEFORE,
   getNotificationPreference,
   updateNotificationPreference,
-} from "@/lib/services/notification-preferences";
+} from "@/lib/services/notification-preferences/notification-preferences";
 
 import { testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

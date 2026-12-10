@@ -6,7 +6,7 @@ import type { monthly } from "@/lib/db/schema";
 import {
   deleteMonthly as deleteMonthlyService,
   updateMonthly as updateMonthlyService,
-} from "@/lib/services/monthlies";
+} from "@/lib/services/monthlies/monthlies";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

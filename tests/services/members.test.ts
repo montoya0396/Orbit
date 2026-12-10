@@ -18,8 +18,8 @@ import {
   resendInvite,
   transferOwnership,
   updateMemberRole,
-} from "@/lib/services/members";
-import { deleteSpace } from "@/lib/services/spaces";
+} from "@/lib/services/members/members";
+import { deleteSpace } from "@/lib/services/spaces/spaces";
 
 import { lastEmailedInviteToken } from "../setup/invite-email";
 import { testDb, truncateAll } from "../setup/db";

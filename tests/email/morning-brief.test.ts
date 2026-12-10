@@ -11,7 +11,7 @@ import {
   morningBriefEmail,
   sendMorningBriefEmail,
 } from "@/lib/email/templates/morning-brief";
-import type { MorningBrief } from "@/lib/services/morning-brief";
+import type { MorningBrief } from "@/lib/services/morning-brief/brief";
 
 vi.mock("server-only", () => ({}));
 vi.mock("ai", () => ({ generateText: vi.fn() }));

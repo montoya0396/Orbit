@@ -32,7 +32,7 @@ vi.mock("@/lib/actions/activity", () => ({
 }));
 
 import { ShareBarSlot } from "@/components/spaces/ShareBarSlot";
-import * as membersService from "@/lib/services/members";
+import * as membersService from "@/lib/services/members/members";
 
 describe("ShareBarSlot", () => {
   it("does not call listMembers on render when given layout members", () => {

@@ -13,7 +13,7 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "@/lib/actions/members";
-import type { InvitePublicView } from "@/lib/services/members";
+import type { InvitePublicView } from "@/lib/services/members/members";
 import { SPACES_PATH } from "@/lib/spaces/paths";
 import { roleLabel } from "@/lib/spaces/role-label";
 import type { ReminderPreferencePreview } from "@/lib/spaces/viewer";

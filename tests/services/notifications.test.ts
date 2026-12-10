@@ -21,7 +21,7 @@ import {
   scanReminderCandidates,
   sendReminder,
   sendReminderCandidates,
-} from "@/lib/services/notifications";
+} from "@/lib/services/notifications/notifications";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

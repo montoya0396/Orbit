@@ -15,7 +15,7 @@ import {
 import { getAppSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { readPendingInviteToken } from "@/lib/invites/pending-cookie";
-import { previewInviteByToken } from "@/lib/services/members";
+import { previewInviteByToken } from "@/lib/services/members/members";
 import { roleLabel } from "@/lib/spaces/role-label";
 
 export const metadata: Metadata = {

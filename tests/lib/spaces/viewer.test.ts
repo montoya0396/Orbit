@@ -7,8 +7,8 @@ import {
   type SpaceRole,
 } from "@/lib/db/schema";
 import { CREDENTIAL_PROVIDER_ID } from "@/lib/auth/access";
-import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
-import { createSpace } from "@/lib/services/spaces";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences/notification-preferences";
+import { createSpace } from "@/lib/services/spaces/spaces";
 
 import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
 import { createUser } from "../../setup/fixtures";

@@ -9,7 +9,7 @@ import {
   createSpace as createSpaceService,
   deleteSpace as deleteSpaceService,
   renameSpace as renameSpaceService,
-} from "@/lib/services/spaces";
+} from "@/lib/services/spaces/spaces";
 
 import { defineAction } from "./framework";
 

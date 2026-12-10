@@ -9,7 +9,7 @@ import {
   recordCreatedActivity,
   recordDeletedActivity,
   recordUpdateActivity,
-} from "@/lib/services/activity";
+} from "@/lib/services/activity/activity";
 
 export type CustomSectionKind = "tasks" | "notes" | "mixed";
 export type SectionErrorCode =

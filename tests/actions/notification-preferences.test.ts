@@ -11,7 +11,7 @@ import {
 } from "@/lib/actions/notification-preferences";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { spaceMember } from "@/lib/db/schema";
-import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences/notification-preferences";
 
 import {
   authenticateAs,

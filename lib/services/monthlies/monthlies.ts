@@ -16,8 +16,8 @@ import {
   recordCreatedActivity,
   recordDeletedActivity,
   recordUpdateActivity,
-} from "@/lib/services/activity";
-import { assertAssigneeIsMember } from "@/lib/services/assignees";
+} from "@/lib/services/activity/activity";
+import { assertAssigneeIsMember } from "@/lib/services/assignees/assignees";
 
 export type MonthlyErrorCode =
   | "INVALID_ASSIGNEE"

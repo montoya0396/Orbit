@@ -1,5 +1,5 @@
 import { formatShortCalendarDate } from "@/lib/calendar-date";
-import type { ActivityEntry, ActivityFieldChange } from "@/lib/services/activity";
+import type { ActivityEntry, ActivityFieldChange } from "@/lib/services/activity/activity";
 import { assigneeLabel } from "@/lib/spaces/assignee-label";
 import type { SpaceMemberPreview } from "@/lib/spaces/viewer";
 

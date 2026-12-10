@@ -13,7 +13,7 @@ import {
   acceptInvite as acceptInviteMember,
   inviteMember,
   type InvitePublicView,
-} from "@/lib/services/members";
+} from "@/lib/services/members/members";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

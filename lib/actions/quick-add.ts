@@ -3,10 +3,10 @@
 import { z } from "zod";
 
 import type { monthly, note, task } from "@/lib/db/schema";
-import { createMonthly } from "@/lib/services/monthlies";
-import { createNote } from "@/lib/services/notes";
-import { getSectionForMember } from "@/lib/services/sections";
-import { createTask } from "@/lib/services/tasks";
+import { createMonthly } from "@/lib/services/monthlies/monthlies";
+import { createNote } from "@/lib/services/notes/notes";
+import { getSectionForMember } from "@/lib/services/sections/sections";
+import { createTask } from "@/lib/services/tasks/tasks";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

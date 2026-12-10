@@ -2,8 +2,8 @@ import { SpacesDirectory } from "@/components/spaces/SpacesDirectory";
 import { requireVerifiedSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { resolveEntrySpace } from "@/lib/onboarding";
-import { getMorningBriefSchedule } from "@/lib/services/morning-brief-preference";
-import { listSpaceDirectoryEntries } from "@/lib/services/spaces";
+import { getMorningBriefSchedule } from "@/lib/services/morning-brief/preference";
+import { listSpaceDirectoryEntries } from "@/lib/services/spaces/spaces";
 
 interface SpacesDirectoryPageProps {
   searchParams: Promise<{ new?: string }>;

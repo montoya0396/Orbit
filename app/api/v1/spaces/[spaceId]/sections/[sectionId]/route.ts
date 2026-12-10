@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import {
   deleteCustomSection,
   renameSection,
-} from "@/lib/services/sections";
+} from "@/lib/services/sections/sections";
 
 import {
   renameSectionBodySchema,

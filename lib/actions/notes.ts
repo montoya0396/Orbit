@@ -6,7 +6,7 @@ import type { note } from "@/lib/db/schema";
 import {
   deleteNote as deleteNoteService,
   updateNote as updateNoteService,
-} from "@/lib/services/notes";
+} from "@/lib/services/notes/notes";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";

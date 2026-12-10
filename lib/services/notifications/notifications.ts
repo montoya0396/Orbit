@@ -24,7 +24,7 @@ import {
 import {
   DEFAULT_MONTHLY_DAYS_BEFORE,
   findPreference,
-} from "./notification-preferences";
+} from "../notification-preferences/notification-preferences";
 
 export type ReminderKind = "monthly_due" | "daily_nudge";
 

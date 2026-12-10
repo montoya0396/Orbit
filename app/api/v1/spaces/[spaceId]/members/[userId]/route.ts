@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import {
   removeMember,
   updateMemberRole,
-} from "@/lib/services/members";
+} from "@/lib/services/members/members";
 
 import {
   memberUserParamsSchema,

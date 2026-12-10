@@ -11,7 +11,7 @@ import {
   listMonthlies,
   MonthlyError,
   updateMonthly,
-} from "@/lib/services/monthlies";
+} from "@/lib/services/monthlies/monthlies";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

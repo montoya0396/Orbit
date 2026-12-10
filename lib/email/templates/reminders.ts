@@ -1,5 +1,5 @@
 import { requireEnv } from "@/lib/env";
-import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences/notification-preferences";
 import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { renderEmail, type RenderedEmail } from "./layout";

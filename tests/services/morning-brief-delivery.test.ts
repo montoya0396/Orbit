@@ -21,9 +21,9 @@ import { morningBriefPreference, morningBriefSend } from "@/lib/db/schema";
 import {
   deliverMorningBrief,
   listEnabledMorningBriefUserIds,
-} from "@/lib/services/morning-brief-delivery";
-import { setMorningBriefSchedule } from "@/lib/services/morning-brief-preference";
-import { createTask } from "@/lib/services/tasks";
+} from "@/lib/services/morning-brief/delivery";
+import { setMorningBriefSchedule } from "@/lib/services/morning-brief/preference";
+import { createTask } from "@/lib/services/tasks/tasks";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

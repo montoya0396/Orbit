@@ -15,7 +15,7 @@ import {
 } from "@/lib/actions/members";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { invite, spaceMember } from "@/lib/db/schema";
-import { inviteMember } from "@/lib/services/members";
+import { inviteMember } from "@/lib/services/members/members";
 import { spaceLayoutPath, SPACES_PATH } from "@/lib/spaces/paths";
 
 import {

@@ -14,7 +14,7 @@ import {
   TaskError,
   toggleTask,
   updateTask,
-} from "@/lib/services/tasks";
+} from "@/lib/services/tasks/tasks";
 
 import { testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

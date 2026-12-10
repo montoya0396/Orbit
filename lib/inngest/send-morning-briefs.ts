@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db/client";
 import {
   deliverMorningBrief,
   listEnabledMorningBriefUserIds,
-} from "@/lib/services/morning-brief-delivery";
+} from "@/lib/services/morning-brief/delivery";
 
 import { inngest } from "./client";
 

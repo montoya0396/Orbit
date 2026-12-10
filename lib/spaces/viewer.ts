@@ -15,7 +15,7 @@ import {
   user,
   type SpaceRole,
 } from "@/lib/db/schema";
-import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences";
+import { DEFAULT_MONTHLY_DAYS_BEFORE } from "@/lib/services/notification-preferences/notification-preferences";
 
 export interface SpaceViewerCapabilities {
   /** Editor or Owner: compose, complete/reopen, Notes, custom Sections. */

@@ -5,12 +5,12 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSpaceWithSystemSections, type SeededSpace } from "@/lib/db/seed";
 import { activity, spaceMember } from "@/lib/db/schema";
-import { recordActivity } from "@/lib/services/activity";
-import { buildMorningBrief } from "@/lib/services/morning-brief";
-import { createMonthly } from "@/lib/services/monthlies";
-import { createNote } from "@/lib/services/notes";
-import { createCustomSection } from "@/lib/services/sections";
-import { completeTask, createTask, deleteTask } from "@/lib/services/tasks";
+import { recordActivity } from "@/lib/services/activity/activity";
+import { buildMorningBrief } from "@/lib/services/morning-brief/brief";
+import { createMonthly } from "@/lib/services/monthlies/monthlies";
+import { createNote } from "@/lib/services/notes/notes";
+import { createCustomSection } from "@/lib/services/sections/sections";
+import { completeTask, createTask, deleteTask } from "@/lib/services/tasks/tasks";
 
 import { migrateTestDb, testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";

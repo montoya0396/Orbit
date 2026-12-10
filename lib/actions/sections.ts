@@ -8,7 +8,7 @@ import {
   reorderCustomSections,
   // Aliased: the action below owns the name `renameSection` in this module.
   renameSection as renameSectionService,
-} from "@/lib/services/sections";
+} from "@/lib/services/sections/sections";
 
 import { defineAction } from "./framework";
 

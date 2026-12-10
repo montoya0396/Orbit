@@ -3,8 +3,8 @@
 import { z } from "zod";
 
 import type { monthly, task } from "@/lib/db/schema";
-import { completeMonthly } from "@/lib/services/monthlies";
-import { toggleTask } from "@/lib/services/tasks";
+import { completeMonthly } from "@/lib/services/monthlies/monthlies";
+import { toggleTask } from "@/lib/services/tasks/tasks";
 
 import { defineAction } from "./framework";
 import type { ActionResult } from "./result";
