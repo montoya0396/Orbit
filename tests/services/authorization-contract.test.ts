@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
@@ -618,6 +618,20 @@ function exportedAsyncFunctionNames(source: string): string[] {
   return names;
 }
 
+/** Every `*.ts` file under lib/services, including feature subfolders. */
+function listServiceSourceFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listServiceSourceFiles(fullPath));
+    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
 describe("authorization contract", () => {
   // Completeness net for requireMembership min-role. Editor-actor 403s live
   // in domain tests (members.test.ts), not in this mocked gate.
@@ -830,13 +844,12 @@ describe("authorization contract", () => {
     ]);
 
     const unclassified: string[] = [];
-    for (const file of readdirSync(SERVICES_DIR).filter((name) =>
-      name.endsWith(".ts"),
-    )) {
-      const source = readFileSync(join(SERVICES_DIR, file), "utf8");
+    for (const file of listServiceSourceFiles(SERVICES_DIR)) {
+      const label = relative(SERVICES_DIR, file).split("\\").join("/");
+      const source = readFileSync(file, "utf8");
       for (const name of exportedAsyncFunctionNames(source)) {
         if (!classified.has(name)) {
-          unclassified.push(`${file}:${name}`);
+          unclassified.push(`${label}:${name}`);
         }
       }
     }
