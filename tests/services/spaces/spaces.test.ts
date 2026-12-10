@@ -18,8 +18,8 @@ import {
   updateSpaceTimezone,
 } from "@/lib/services/spaces/spaces";
 
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Space services", () => {
   beforeEach(truncateAll);

@@ -8,8 +8,8 @@ import {
   updateNotificationPreference,
 } from "@/lib/services/notification-preferences/notification-preferences";
 
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Notification preference services", () => {
   beforeEach(() => truncateAll());

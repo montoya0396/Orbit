@@ -21,9 +21,9 @@ import {
 } from "@/lib/services/members/members";
 import { deleteSpace } from "@/lib/services/spaces/spaces";
 
-import { lastEmailedInviteToken } from "../setup/invite-email";
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { lastEmailedInviteToken } from "../../setup/invite-email";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 vi.mock("@/lib/email/mailer", () => ({ sendEmail: vi.fn() }));
 

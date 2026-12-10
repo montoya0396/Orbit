@@ -14,8 +14,8 @@ import {
 } from "@/lib/services/sections/sections";
 import { createTask } from "@/lib/services/tasks/tasks";
 
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Section services", () => {
   beforeEach(truncateAll);

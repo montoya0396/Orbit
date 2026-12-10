@@ -7,9 +7,9 @@ import {
   setMorningBriefSchedule,
 } from "@/lib/services/morning-brief/preference";
 
-import { expectPostgresConstraint } from "../setup/assertions";
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { expectPostgresConstraint } from "../../setup/assertions";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 const CHICAGO = {
   enabled: true as const,

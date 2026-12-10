@@ -13,8 +13,8 @@ import {
   updateNote,
 } from "@/lib/services/notes/notes";
 
-import { migrateTestDb, testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Note services", () => {
   beforeAll(migrateTestDb);

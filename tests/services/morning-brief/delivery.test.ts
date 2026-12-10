@@ -25,8 +25,8 @@ import {
 import { setMorningBriefSchedule } from "@/lib/services/morning-brief/preference";
 import { createTask } from "@/lib/services/tasks/tasks";
 
-import { migrateTestDb, testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
 

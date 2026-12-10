@@ -13,8 +13,8 @@ import {
   updateMonthly,
 } from "@/lib/services/monthlies/monthlies";
 
-import { migrateTestDb, testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Monthly services", () => {
   beforeAll(migrateTestDb);

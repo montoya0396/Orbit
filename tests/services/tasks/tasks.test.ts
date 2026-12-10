@@ -16,8 +16,8 @@ import {
   updateTask,
 } from "@/lib/services/tasks/tasks";
 
-import { testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 describe("Task services", () => {
   beforeEach(truncateAll);

@@ -12,8 +12,8 @@ import { createNote } from "@/lib/services/notes/notes";
 import { createCustomSection } from "@/lib/services/sections/sections";
 import { completeTask, createTask, deleteTask } from "@/lib/services/tasks/tasks";
 
-import { migrateTestDb, testDb, truncateAll } from "../setup/db";
-import { createUser } from "../setup/fixtures";
+import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
+import { createUser } from "../../setup/fixtures";
 
 // Noon in America/Chicago on 2026-03-15 (CDT, UTC-5).
 const CHICAGO_NOW = new Date("2026-03-15T17:00:00.000Z");
