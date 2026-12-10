@@ -5,7 +5,7 @@ import { useState } from "react";
 import { authClient, NETWORK_ERROR_MESSAGE } from "@/lib/auth/client";
 import type { OAuthProviderId } from "@/lib/auth/oauth";
 
-import { useAuthTheme } from "@/components/auth/kit/useAuthTheme";
+import { useAuthTheme } from "@/components/auth/kit/use-auth-theme";
 import { FormMessage } from "@/components/auth/kit/FormMessage";
 import { oauthButtonClass } from "@/components/auth/kit/OAuthButton";
 

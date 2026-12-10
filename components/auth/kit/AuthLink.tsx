@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { useAuthTheme } from "./useAuthTheme";
+import { useAuthTheme } from "./use-auth-theme";
 
 const accentLink = {
   pad: "font-bold text-[var(--auth-clay)] hover:underline",

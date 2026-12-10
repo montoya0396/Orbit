@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { useAuthTheme } from "./useAuthTheme";
+import { useAuthTheme } from "./use-auth-theme";
 
 export function AuthHeading({
   title,
