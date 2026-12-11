@@ -1,9 +1,19 @@
 import { z } from "zod";
 
-import { MembershipError } from "@/lib/spaces/membership";
 import { DomainError } from "@/lib/domain-error";
+import { RateLimitError } from "@/lib/services/rate-limit/rate-limit";
+import { MembershipError } from "@/lib/spaces/membership";
 
-export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 410 | 500 | 502;
+export type ApiErrorStatus =
+  | 400
+  | 401
+  | 403
+  | 404
+  | 409
+  | 410
+  | 429
+  | 500
+  | 502;
 export type ApiErrorPathSegment = string | number;
 
 export interface ApiValidationIssue {
@@ -28,6 +38,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly issues?: readonly ApiValidationIssue[],
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     Object.setPrototypeOf(this, new.target.prototype);
@@ -73,6 +84,16 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(403, error.code, error.message);
   }
 
+  if (error instanceof RateLimitError) {
+    return new ApiError(
+      429,
+      error.code,
+      error.message,
+      undefined,
+      error.retryAfterSeconds,
+    );
+  }
+
   if (error instanceof DomainError) {
     return new ApiError(
       statusForDomainError(error.code),
@@ -104,7 +125,15 @@ export function apiErrorResponse(error: unknown): Response {
     payload.error.issues = [...normalized.issues];
   }
 
-  return Response.json(payload, { status: normalized.status });
+  const headers =
+    normalized.retryAfterSeconds !== undefined
+      ? { "Retry-After": String(normalized.retryAfterSeconds) }
+      : undefined;
+
+  return Response.json(payload, {
+    status: normalized.status,
+    headers,
+  });
 }
 
 const NOT_FOUND_CODES = new Set([
@@ -133,6 +162,7 @@ const CONFLICT_CODES = new Set([
 function statusForDomainError(code: string): ApiErrorStatus {
   if (code === "EXPIRED_INVITE") return 410;
   if (code === "INVITE_EMAIL_FAILED") return 502;
+  if (code === "RATE_LIMITED") return 429;
   if (NOT_FOUND_CODES.has(code)) return 404;
   if (CONFLICT_CODES.has(code)) return 409;
   return 400;

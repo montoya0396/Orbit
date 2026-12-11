@@ -19,6 +19,10 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "@/lib/services/members/members";
+import {
+  INVITE_EMAIL_RATE_LIMIT,
+  RateLimitError,
+} from "@/lib/services/rate-limit/rate-limit";
 import { deleteSpace } from "@/lib/services/spaces/spaces";
 
 import { lastEmailedInviteToken } from "../../setup/invite-email";
@@ -1008,6 +1012,53 @@ describe("Member and Invite services", () => {
         targetUserId: stranger.id,
       }),
     ).rejects.toMatchObject({ code: "MEMBER_NOT_FOUND" });
+  });
+
+  it("rate-limits Invite create and resend emails per Owner", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const otherOwner = await createUser({ email: "other-owner@orbit.test" });
+    const { space } = await createSpaceWithSystemSections(testDb, {
+      name: "Home",
+      ownerUserId: owner.id,
+    });
+    const other = await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: otherOwner.id,
+    });
+
+    const max = INVITE_EMAIL_RATE_LIMIT.max;
+    for (let i = 0; i < max - 2; i += 1) {
+      await inviteMember(testDb, {
+        userId: owner.id,
+        spaceId: space.id,
+        email: `rate-limit-${i}@orbit.test`,
+      });
+    }
+    const pending = await inviteMember(testDb, {
+      userId: owner.id,
+      spaceId: space.id,
+      email: `rate-limit-${max - 2}@orbit.test`,
+    });
+    await resendInvite(testDb, {
+      userId: owner.id,
+      inviteId: pending.id,
+    });
+
+    const rejected = inviteMember(testDb, {
+      userId: owner.id,
+      spaceId: space.id,
+      email: `rate-limit-${max}@orbit.test`,
+    });
+    await expect(rejected).rejects.toBeInstanceOf(RateLimitError);
+    await expect(rejected).rejects.toMatchObject({ code: "RATE_LIMITED" });
+
+    await expect(
+      inviteMember(testDb, {
+        userId: otherOwner.id,
+        spaceId: other.space.id,
+        email: "other-bucket@orbit.test",
+      }),
+    ).resolves.toMatchObject({ email: "other-bucket@orbit.test" });
   });
 
   it("keeps a pending Invite when email delivery fails so the Owner can resend", async () => {
