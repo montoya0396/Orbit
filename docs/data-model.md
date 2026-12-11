@@ -88,7 +88,7 @@ flowchart TB
   style BRIEF fill:#faf6ef,stroke:#e7e0d4,color:#78716c
 ```
 
-`verification` stands alone - Better Auth keys it by email/token, not by `user.id`. `rate_limit` is Better Auth's serverless rate-limit bucket (`id` primary key; `key` unique). The Drizzle adapter writes `id` on every insert.
+`verification` stands alone - Better Auth keys it by email/token, not by `user.id`. `rate_limit` is Better Auth's serverless rate-limit bucket (`id` primary key; `key` unique). The Drizzle adapter writes `id` on every insert. App code also uses this table for invite-email buckets under keys like `invite-email:user:...`, not only Better Auth.
 
 ## Entities and columns
 

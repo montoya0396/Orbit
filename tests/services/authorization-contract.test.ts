@@ -591,6 +591,7 @@ const UNGATED = [
   "assertAssigneeIsMember",
   "assigneeActivityChange",
   "buildMorningBrief",
+  "consumeRateLimit",
   "deliverMorningBrief",
   "findPreference",
   "getMorningBriefSchedule",

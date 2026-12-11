@@ -8,6 +8,7 @@ import {
 } from "@/lib/rest-api/errors";
 import { parseJsonBody, parseSearchParams } from "@/lib/rest-api/validation";
 import { MemberError } from "@/lib/services/members/members";
+import { RateLimitError } from "@/lib/services/rate-limit/rate-limit";
 import { TaskError } from "@/lib/services/tasks/tasks";
 
 async function responseFor(action: () => Promise<unknown>): Promise<Response> {
@@ -138,6 +139,21 @@ describe("API boundary validation and errors", () => {
       error: {
         code: "EXPIRED_INVITE",
         message: "Invite has expired",
+      },
+    });
+  });
+
+  it("maps RateLimitError to 429 with Retry-After", async () => {
+    const response = apiErrorResponse(
+      new RateLimitError("Invite email limit reached. Try again later.", 12_500),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("13");
+    await expect(responseBody(response)).resolves.toEqual({
+      error: {
+        code: "RATE_LIMITED",
+        message: "Invite email limit reached. Try again later.",
       },
     });
   });

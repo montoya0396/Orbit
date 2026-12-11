@@ -13,6 +13,11 @@ import {
   hashInviteToken,
   newInviteBearerToken,
 } from "@/lib/invites/token";
+import {
+  consumeRateLimit,
+  INVITE_EMAIL_RATE_LIMIT,
+  RateLimitError,
+} from "@/lib/services/rate-limit/rate-limit";
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const PENDING_INVITE_CONSTRAINT = "invite_space_email_pending_unique";
@@ -234,7 +239,7 @@ export async function inviteMember(
     throw error;
   }
 
-  await deliverInviteEmail({
+  await deliverInviteEmail(db, input.userId, {
     to: email,
     spaceName: context.spaceName,
     role,
@@ -287,7 +292,7 @@ export async function resendInvite(
     throw new MemberError("INVITE_NOT_FOUND", "Pending Invite was not found");
   }
 
-  await deliverInviteEmail({
+  await deliverInviteEmail(db, input.userId, {
     to: current.email,
     spaceName: current.spaceName,
     role: validateInviteRole(current.role),
@@ -635,14 +640,40 @@ export async function leaveSpace(
   });
 }
 
-async function deliverInviteEmail(input: {
-  to: string;
-  spaceName: string;
-  role: InviteRole;
-  rawToken: string;
-  expiresAt: Date;
-  idempotencyKey: string;
-}): Promise<void> {
+/**
+ * Spends one hit from the sender's shared invite-email bucket (create and
+ * resend), then sends. The hit is taken after the invite write has committed
+ * and is kept if the provider fails. A `RateLimitError` propagates unchanged
+ * so callers keep `retryAfterMs`; only send failures become
+ * `INVITE_EMAIL_FAILED`.
+ */
+async function deliverInviteEmail(
+  db: OrbitDb,
+  userId: string,
+  input: {
+    to: string;
+    spaceName: string;
+    role: InviteRole;
+    rawToken: string;
+    expiresAt: Date;
+    idempotencyKey: string;
+  },
+): Promise<void> {
+  try {
+    await consumeRateLimit(db, {
+      key: `invite-email:user:${userId}`,
+      ...INVITE_EMAIL_RATE_LIMIT,
+    });
+  } catch (error) {
+    if (error instanceof RateLimitError) {
+      throw new RateLimitError(
+        "Invite email limit reached. Try again later.",
+        error.retryAfterMs,
+      );
+    }
+    throw error;
+  }
+
   try {
     await sendInviteEmail(
       input.to,

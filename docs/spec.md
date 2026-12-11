@@ -61,7 +61,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 - **Editor** can change content and custom Sections, including permanent delete after one confirmation. An Editor cannot change membership.
 - **Owner** can invite, change roles, remove Members, and, on a non-Personal Space, transfer ownership, rename, delete, or change settings.
 - Every Member, including Read-only, can update their own Reminder preference for that Space.
-- **Invite**: email and role. The default role is read-only. An Invite cannot grant Owner. It expires after 7 days. The Owner can list, resend, and cancel. Cancel deletes the row, and the old link shows Invite unavailable. One pending Invite exists per email per Space. Accepting creates the Member. Until then the Invite is not a Member.
+- **Invite**: email and role. The default role is read-only. An Invite cannot grant Owner. It expires after 7 days. The Owner can list, resend, and cancel. Cancel deletes the row, and the old link shows Invite unavailable. One pending Invite exists per email per Space. Accepting creates the Member. Until then the Invite is not a Member. Create and resend Invite emails are capped at 10 per Owner per hour.
 - An Owner who leaves a Space that still has Members must transfer ownership first. The former Owner becomes an Editor. A non-Personal Space with only the Owner is deleted instead of left without an Owner. A user cannot delete or leave their last remaining Space.
 - A Task or Monthly may have an **Assignee**. Any Member of that Space can be assigned, including a Read-only Member. Assignment is not edit permission.
 

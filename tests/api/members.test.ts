@@ -28,6 +28,7 @@ import {
 } from "@/app/api/v1/spaces/[spaceId]/invites/route";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { invite, spaceMember } from "@/lib/db/schema";
+import { INVITE_EMAIL_RATE_LIMIT } from "@/lib/services/rate-limit/rate-limit";
 
 import {
   apiTestLifecycle,
@@ -714,5 +715,35 @@ describe("Members and Invites API", () => {
     await expect(responseJson<ErrorBody>(cannotLeaveResponse)).resolves.toMatchObject({
       error: { code: "OWNER_CANNOT_LEAVE" },
     });
+  });
+
+  it("returns 429 with Retry-After when Invite email rate limit is exceeded", async () => {
+    const { owner, space } = await seedSpace();
+    authenticateAs(owner.id);
+
+    const max = INVITE_EMAIL_RATE_LIMIT.max;
+    for (let i = 0; i < max; i += 1) {
+      const response = await createInviteRoute(
+        jsonRequest(`/api/v1/spaces/${space.id}/invites`, {
+          email: `rate-limit-${i}@orbit.test`,
+        }),
+        spaceContext(space.id),
+      );
+      expect(response.status).toBe(201);
+    }
+
+    const limitedResponse = await createInviteRoute(
+      jsonRequest(`/api/v1/spaces/${space.id}/invites`, {
+        email: `rate-limit-${max}@orbit.test`,
+      }),
+      spaceContext(space.id),
+    );
+    expect(limitedResponse.status).toBe(429);
+    await expect(responseJson<ErrorBody>(limitedResponse)).resolves.toMatchObject({
+      error: { code: "RATE_LIMITED" },
+    });
+    const retryAfter = limitedResponse.headers.get("Retry-After");
+    expect(retryAfter).toMatch(/^\d+$/);
+    expect(Number(retryAfter)).toBeGreaterThan(0);
   });
 });
