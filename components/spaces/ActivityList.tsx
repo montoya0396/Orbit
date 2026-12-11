@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { listActivity, listEntityActivity } from "@/lib/actions/activity";
-import type { ActivityCursor, ActivityEntry } from "@/lib/services/activity";
+import { listActivity, listEntityActivity } from "@/lib/actions/activity/activity";
+import type { ActivityCursor, ActivityEntry } from "@/lib/services/activity/activity";
 
 import {
   formatActivitySentence,

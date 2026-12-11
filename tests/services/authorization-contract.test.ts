@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
@@ -39,8 +39,8 @@ import {
   recordMovedActivity,
   recordReopenedActivity,
   recordUpdateActivity,
-} from "@/lib/services/activity";
-import { assertAssigneeIsMember } from "@/lib/services/assignees";
+} from "@/lib/services/activity/activity";
+import { assertAssigneeIsMember } from "@/lib/services/assignees/assignees";
 import {
   acceptInvite,
   cancelInvite,
@@ -53,16 +53,16 @@ import {
   resendInvite,
   transferOwnership,
   updateMemberRole,
-} from "@/lib/services/members";
-import { buildMorningBrief } from "@/lib/services/morning-brief";
+} from "@/lib/services/members/members";
+import { buildMorningBrief } from "@/lib/services/morning-brief/brief";
 import {
   deliverMorningBrief,
   listEnabledMorningBriefUserIds,
-} from "@/lib/services/morning-brief-delivery";
+} from "@/lib/services/morning-brief/delivery";
 import {
   getMorningBriefSchedule,
   setMorningBriefSchedule,
-} from "@/lib/services/morning-brief-preference";
+} from "@/lib/services/morning-brief/preference";
 import {
   completeMonthly,
   createMonthly,
@@ -70,25 +70,25 @@ import {
   getMonthly,
   listMonthlies,
   updateMonthly,
-} from "@/lib/services/monthlies";
+} from "@/lib/services/monthlies/monthlies";
 import {
   createNote,
   deleteNote,
   getNote,
   listNotes,
   updateNote,
-} from "@/lib/services/notes";
+} from "@/lib/services/notes/notes";
 import {
   findPreference,
   getNotificationPreference,
   updateNotificationPreference,
-} from "@/lib/services/notification-preferences";
+} from "@/lib/services/notification-preferences/notification-preferences";
 import {
   reminderIdempotencyKey,
   scanReminderCandidates,
   sendReminder,
   sendReminderCandidates,
-} from "@/lib/services/notifications";
+} from "@/lib/services/notifications/notifications";
 import {
   createCustomSection,
   deleteCustomSection,
@@ -96,7 +96,7 @@ import {
   listSections,
   renameSection,
   reorderCustomSections,
-} from "@/lib/services/sections";
+} from "@/lib/services/sections/sections";
 import {
   createSpace,
   deleteSpace,
@@ -105,7 +105,7 @@ import {
   listSpaces,
   renameSpace,
   updateSpaceTimezone,
-} from "@/lib/services/spaces";
+} from "@/lib/services/spaces/spaces";
 import {
   completeTask,
   createTask,
@@ -116,7 +116,7 @@ import {
   reopenTask,
   toggleTask,
   updateTask,
-} from "@/lib/services/tasks";
+} from "@/lib/services/tasks/tasks";
 
 import { testDb, truncateAll } from "../setup/db";
 import { createUser } from "../setup/fixtures";
@@ -618,6 +618,20 @@ function exportedAsyncFunctionNames(source: string): string[] {
   return names;
 }
 
+/** Every `*.ts` file under lib/services, including feature subfolders. */
+function listServiceSourceFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listServiceSourceFiles(fullPath));
+    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
 describe("authorization contract", () => {
   // Completeness net for requireMembership min-role. Editor-actor 403s live
   // in domain tests (members.test.ts), not in this mocked gate.
@@ -830,13 +844,12 @@ describe("authorization contract", () => {
     ]);
 
     const unclassified: string[] = [];
-    for (const file of readdirSync(SERVICES_DIR).filter((name) =>
-      name.endsWith(".ts"),
-    )) {
-      const source = readFileSync(join(SERVICES_DIR, file), "utf8");
+    for (const file of listServiceSourceFiles(SERVICES_DIR)) {
+      const label = relative(SERVICES_DIR, file).split("\\").join("/");
+      const source = readFileSync(file, "utf8");
       for (const name of exportedAsyncFunctionNames(source)) {
         if (!classified.has(name)) {
-          unclassified.push(`${file}:${name}`);
+          unclassified.push(`${label}:${name}`);
         }
       }
     }

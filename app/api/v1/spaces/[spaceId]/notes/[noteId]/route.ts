@@ -6,7 +6,7 @@ import {
   deleteNote,
   getNote,
   updateNote,
-} from "@/lib/services/notes";
+} from "@/lib/services/notes/notes";
 
 import {
   noteIdParamsSchema,

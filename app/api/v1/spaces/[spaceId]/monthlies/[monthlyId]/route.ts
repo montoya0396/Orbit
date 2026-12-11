@@ -6,7 +6,7 @@ import {
   deleteMonthly,
   getMonthly,
   updateMonthly,
-} from "@/lib/services/monthlies";
+} from "@/lib/services/monthlies/monthlies";
 
 import {
   monthlyIdParamsSchema,

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { acceptInvite } from "@/lib/actions/invites";
+import { acceptInvite } from "@/lib/actions/invites/invites";
 
 import { FormMessage } from "@/components/auth/kit/FormMessage";
 import { SubmitButton } from "@/components/auth/kit/AuthSubmitButton";

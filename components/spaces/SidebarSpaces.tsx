@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db/client";
 import { spaceLayoutPath, spaceSectionPath } from "@/lib/spaces/paths";
-import { listSpaces } from "@/lib/services/spaces";
+import { listSpaces } from "@/lib/services/spaces/spaces";
 
 import { SpaceRailLinks } from "./SpaceRailLinks";
 

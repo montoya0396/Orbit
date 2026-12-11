@@ -2,7 +2,7 @@ import { requireApiSession } from "@/lib/rest-api/auth";
 import { apiErrorResponse } from "@/lib/rest-api/errors";
 import { readRouteParams } from "@/lib/rest-api/validation";
 import { getDb } from "@/lib/db/client";
-import { transferOwnership } from "@/lib/services/members";
+import { transferOwnership } from "@/lib/services/members/members";
 
 import { memberUserParamsSchema } from "../../schema";
 

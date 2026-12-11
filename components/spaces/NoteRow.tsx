@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { deleteNote, updateNote } from "@/lib/actions/notes";
+import { deleteNote, updateNote } from "@/lib/actions/notes/notes";
 
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 
-import { moveTask } from "@/lib/actions/tasks";
+import { moveTask } from "@/lib/actions/tasks/tasks";
 import type { section } from "@/lib/db/schema";
 
 import { useActiveSpace } from "./ActiveSpaceProvider";

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { section, task } from "@/lib/db/schema";
-import { createNote } from "@/lib/services/notes";
-import { createTask } from "@/lib/services/tasks";
+import { createNote } from "@/lib/services/notes/notes";
+import { createTask } from "@/lib/services/tasks/tasks";
 import { fetchMixedSectionContent } from "@/lib/spaces/queries/fetch-mixed-section-content";
 
 import { testDb, truncateAll } from "../../setup/db";

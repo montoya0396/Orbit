@@ -6,7 +6,7 @@ import {
   DEFAULT_SPACE_TIMEZONE,
   createSpaceWithSystemSections,
 } from "@/lib/db/seed";
-import { listSpaces } from "@/lib/services/spaces";
+import { listSpaces } from "@/lib/services/spaces/spaces";
 
 export const PERSONAL_SPACE_NAME = "Personal";
 

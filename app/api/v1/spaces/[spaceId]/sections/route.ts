@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import {
   createCustomSection,
   listSections,
-} from "@/lib/services/sections";
+} from "@/lib/services/sections/sections";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
 import { createSectionBodySchema } from "./schema";

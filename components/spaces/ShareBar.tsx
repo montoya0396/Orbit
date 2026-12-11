@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { sendInvite } from "@/lib/actions/invites";
+import { sendInvite } from "@/lib/actions/invites/invites";
 import {
   cancelInvite,
   leaveSpace,
@@ -12,8 +12,8 @@ import {
   resendInvite,
   transferOwnership,
   updateMemberRole,
-} from "@/lib/actions/members";
-import type { InvitePublicView } from "@/lib/services/members";
+} from "@/lib/actions/members/members";
+import type { InvitePublicView } from "@/lib/services/members/members";
 import { SPACES_PATH } from "@/lib/spaces/paths";
 import { roleLabel } from "@/lib/spaces/role-label";
 import type { ReminderPreferencePreview } from "@/lib/spaces/viewer";

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/spaces/Button";
 
-import { useAuthTheme } from "./useAuthTheme";
+import { useAuthTheme } from "./use-auth-theme";
 
 const submitBtn = {
   pad: "mt-1 inline-flex w-fit items-center justify-center rounded-none bg-[var(--auth-ink)] px-4 py-2.5 text-[0.92rem] font-bold text-[#f4f1ea]",

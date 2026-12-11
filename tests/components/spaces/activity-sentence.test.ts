@@ -4,7 +4,7 @@ import {
   formatActivitySentence,
   formatActivityTimestamp,
 } from "@/components/spaces/activity-sentence";
-import type { ActivityEntry } from "@/lib/services/activity";
+import type { ActivityEntry } from "@/lib/services/activity/activity";
 import type { SpaceMemberPreview } from "@/lib/spaces/viewer";
 
 const bob: SpaceMemberPreview = {

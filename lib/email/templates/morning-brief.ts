@@ -3,7 +3,7 @@ import { requireEnv } from "@/lib/env";
 import type {
   MorningBrief,
   MorningBriefGroup,
-} from "@/lib/services/morning-brief";
+} from "@/lib/services/morning-brief/brief";
 import { SPACES_DIRECTORY_PATH } from "@/lib/spaces/paths";
 
 import { sendEmail, type EmailDelivery } from "../mailer";

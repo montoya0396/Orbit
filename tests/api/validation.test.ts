@@ -7,8 +7,8 @@ import {
   type ApiErrorPayload,
 } from "@/lib/rest-api/errors";
 import { parseJsonBody, parseSearchParams } from "@/lib/rest-api/validation";
-import { MemberError } from "@/lib/services/members";
-import { TaskError } from "@/lib/services/tasks";
+import { MemberError } from "@/lib/services/members/members";
+import { TaskError } from "@/lib/services/tasks/tasks";
 
 async function responseFor(action: () => Promise<unknown>): Promise<Response> {
   try {

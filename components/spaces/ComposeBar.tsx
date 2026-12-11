@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { quickAdd } from "@/lib/actions/quick-add";
+import { quickAdd } from "@/lib/actions/quick-add/quick-add";
 
 import { AssigneePicker } from "./AssigneePicker";
 import { Button } from "./Button";

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { deleteSection, renameSection } from "@/lib/actions/sections";
+import { deleteSection, renameSection } from "@/lib/actions/sections/sections";
 import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { ConfirmDialog } from "./ConfirmDialog";
