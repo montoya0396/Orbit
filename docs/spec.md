@@ -46,6 +46,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 
 - Sign up and sign in use email and password, Google, or Microsoft.
 - An email/password user verifies their email before using Spaces. OAuth counts as verified. Until then the session is sent to `/verify-email`.
+- New email/password passwords must be at least 8 characters and include an uppercase letter, a digit, and a special character. Composition is enforced on sign-up, reset, and change.
 - Password reset and a signed-in password change are both supported. Mail goes through Resend.
 - The signed-in shell requires a session. The user can sign out.
 
