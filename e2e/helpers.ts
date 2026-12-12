@@ -69,7 +69,7 @@ export async function createVerifiedUser(
 ): Promise<TestUser> {
   const user: TestUser = {
     email: `${name.toLowerCase().replace(/\s+/g, "-")}-${runSuffix()}@e2e.orbit.test`,
-    password: `orbit-e2e-${runSuffix()}`,
+    password: `Orbit-e2e-${runSuffix()}1!`,
     name,
   };
 

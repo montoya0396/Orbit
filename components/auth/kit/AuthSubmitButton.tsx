@@ -15,10 +15,12 @@ const submitBtn = {
 function AuthSubmitButtonComponent({
   pending,
   pendingLabel,
+  disabled,
   children,
 }: {
   pending: boolean;
   pendingLabel?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const theme = useAuthTheme();
@@ -28,7 +30,13 @@ function AuthSubmitButtonComponent({
       type="submit"
       pending={pending}
       pendingLabel={pendingLabel}
-      className={submitBtn[theme]}
+      disabled={disabled}
+      className={[
+        submitBtn[theme],
+        disabled && !pending ? "opacity-45" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {children}
     </Button>
