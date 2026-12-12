@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
@@ -11,9 +12,35 @@ import {
 } from "@/lib/email/templates/auth-emails";
 import { requireEnv } from "@/lib/env";
 import { getConfiguredOAuthProviderIds } from "@/lib/auth/oauth";
-import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
+import {
+  assertPasswordPolicy,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/auth/password-policy";
 import { ensurePersonalSpace } from "@/lib/onboarding";
 import { TIMEZONE_COOKIE, normalizeTimeZone } from "@/lib/timezone";
+
+/** Paths that set a new password (not sign-in). */
+function passwordFromSetPath(ctx: {
+  path: string;
+  body?: Record<string, unknown> | null;
+}): string | undefined {
+  const body = ctx.body;
+  if (!body) return undefined;
+
+  if (ctx.path === "/sign-up/email") {
+    return typeof body.password === "string" ? body.password : undefined;
+  }
+
+  if (
+    ctx.path === "/reset-password" ||
+    ctx.path === "/change-password" ||
+    ctx.path === "/set-password"
+  ) {
+    return typeof body.newPassword === "string" ? body.newPassword : undefined;
+  }
+
+  return undefined;
+}
 
 // Better Auth degrades quietly when these are missing: an unset secret falls
 // back to a published default outside production, and an unset base URL takes
@@ -90,6 +117,21 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetEmail(user, resetPasswordFragmentUrl(url));
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      const password = passwordFromSetPath(ctx);
+      if (password === undefined) return;
+
+      try {
+        assertPasswordPolicy(password);
+      } catch (error) {
+        if (error instanceof Error) {
+          throw new APIError("BAD_REQUEST", { message: error.message });
+        }
+        throw error;
+      }
+    }),
   },
   databaseHooks: {
     account: {

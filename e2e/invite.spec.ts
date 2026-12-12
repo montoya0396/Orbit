@@ -134,7 +134,7 @@ test.describe("Invite accept and ShareBar management", () => {
     const spaceName = `Invite Join ${runSuffix()}`;
     const spaceId = await createOwnedSpace(spaceName);
     const recipientEmail = `new-member-${runSuffix()}@e2e.orbit.test`;
-    const password = `orbit-e2e-${runSuffix()}aa`;
+    const password = `Orbit-e2e-${runSuffix()}1!`;
     const rawToken = newInviteBearerToken();
 
     await authenticateOwner(page, spaceId);

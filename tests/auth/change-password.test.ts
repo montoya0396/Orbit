@@ -22,10 +22,10 @@ let auth: Auth;
 const CREDENTIALS = {
   name: "Jonathan Montoya",
   email: "jon@orbit.test",
-  password: "orbit-old-password",
+  password: "Orbit-old-password1!",
 };
 
-const NEW_PASSWORD = "orbit-new-password";
+const NEW_PASSWORD = "Orbit-new-password1!";
 
 /** The link Better Auth handed to the mailer for the most recent send. */
 function lastEmailedUrl(): string {
