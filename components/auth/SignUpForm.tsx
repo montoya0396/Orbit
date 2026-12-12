@@ -5,10 +5,11 @@ import { useState, type FormEvent } from "react";
 
 import { authClient, NETWORK_ERROR_MESSAGE } from "@/lib/auth/client";
 import { authCallbackUrl, verifyEmailPath } from "@/lib/auth/paths";
-import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
+import { passwordMeetsPolicy } from "@/lib/auth/password-policy";
 
-import { Field } from "@/components/auth/kit/AuthField";
 import { FormMessage } from "@/components/auth/kit/FormMessage";
+import { Field } from "@/components/auth/kit/AuthField";
+import { PasswordField } from "@/components/auth/kit/PasswordField";
 import { SubmitButton } from "@/components/auth/kit/AuthSubmitButton";
 
 export function SignUpForm({
@@ -19,12 +20,20 @@ export function SignUpForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
   const callbackURL = authCallbackUrl(continuation);
+  const canSubmit = passwordMeetsPolicy(password);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
+    const nextPassword = String(form.get("password") ?? "");
+
+    if (!passwordMeetsPolicy(nextPassword)) {
+      setError("Choose a password that meets every requirement.");
+      return;
+    }
 
     setPending(true);
     setError(null);
@@ -33,7 +42,7 @@ export function SignUpForm({
       const { error: failure } = await authClient.signUp.email({
         name: String(form.get("name") ?? "").trim(),
         email,
-        password: String(form.get("password") ?? ""),
+        password: nextPassword,
         callbackURL,
       });
 
@@ -62,17 +71,21 @@ export function SignUpForm({
         autoComplete="email"
         required
       />
-      <Field
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
-        minLength={MIN_PASSWORD_LENGTH}
         required
-        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        showChecklist
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
       />
       {error ? <FormMessage>{error}</FormMessage> : null}
-      <SubmitButton pending={pending} pendingLabel="Creating account…">
+      <SubmitButton
+        pending={pending}
+        disabled={!canSubmit}
+        pendingLabel="Creating account…"
+      >
         Create account
       </SubmitButton>
     </form>
