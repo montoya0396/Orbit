@@ -82,6 +82,8 @@ Environment variables are listed in [`.env.example`](../.env.example).
 
 Quick-add targets the Section the user is in. Upcoming has no quick-add.
 
+Task, Note, and Monthly titles are at most 200 characters. Note and Monthly bodies are at most 8000. Space and Section names are at most 80. Over-limit input is rejected.
+
 Editor and Owner can permanently delete Tasks (including completed Tasks), Monthlies, and Notes after one confirmation. Read-only Viewers do not see delete controls.
 
 ### Activity

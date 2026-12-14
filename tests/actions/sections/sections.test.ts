@@ -11,6 +11,7 @@ import {
   renameSection,
   reorderSections,
 } from "@/lib/actions/sections/sections";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { section, spaceMember } from "@/lib/db/schema";
 
@@ -145,6 +146,24 @@ describe("section actions", () => {
       if (!result.ok) {
         expect(result.error.code).toBe("VALIDATION_ERROR");
       }
+    });
+
+    it("rejects a name over the length limit as a validation error", async () => {
+      const s = await seedSpace();
+      authenticateAs(s.ownerId);
+
+      const result = await createSection({
+        spaceId: s.spaceId,
+        name: "n".repeat(MAX_NAME_LENGTH + 1),
+        kind: "tasks",
+      });
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.code).toBe("VALIDATION_ERROR");
+        expect(result.error.issues?.[0]?.path).toEqual(["name"]);
+      }
+      expect(getRevalidatePathMock()).not.toHaveBeenCalled();
     });
   });
 
