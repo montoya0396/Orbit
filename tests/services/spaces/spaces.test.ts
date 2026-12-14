@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { MembershipError } from "@/lib/spaces/membership";
 import {
   DEFAULT_SPACE_TIMEZONE,
@@ -349,6 +350,24 @@ describe("Space services", () => {
     });
 
     expect(renamed.name).toBe("Renamed Home");
+  });
+
+  it("rejects empty and over-max Space names", async () => {
+    const owner = await createUser();
+
+    await expect(
+      createSpace(testDb, {
+        userId: owner.id,
+        name: " ",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_NAME" });
+
+    await expect(
+      createSpace(testDb, {
+        userId: owner.id,
+        name: "n".repeat(MAX_NAME_LENGTH + 1),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_NAME" });
   });
 
   it("requires the Owner role to rename a Space", async () => {

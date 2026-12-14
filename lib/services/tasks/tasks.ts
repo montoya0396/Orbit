@@ -8,6 +8,7 @@ import {
   task,
   type SectionKind,
 } from "@/lib/db/schema";
+import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
   recordCompletedActivity,
@@ -432,6 +433,12 @@ function normalizeTaskTitle(title: string): string {
   const normalized = title.trim();
   if (!normalized) {
     throw new TaskError("INVALID_TITLE", "Task title cannot be empty");
+  }
+  if (normalized.length > MAX_TITLE_LENGTH) {
+    throw new TaskError(
+      "INVALID_TITLE",
+      `Task title must be at most ${MAX_TITLE_LENGTH} characters`,
+    );
   }
   return normalized;
 }

@@ -4,6 +4,7 @@ import { requireMembership } from "@/lib/spaces/membership";
 import { fetchNotes } from "@/lib/spaces/queries/fetch-notes";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
 import { note, section, type SectionKind } from "@/lib/db/schema";
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
   noteActivityChanges,
@@ -14,6 +15,7 @@ import {
 
 export type NoteSectionKind = "notes" | "mixed";
 export type NoteErrorCode =
+  | "INVALID_BODY"
   | "INVALID_SECTION"
   | "INVALID_TITLE"
   | "INVALID_UPDATE"
@@ -88,6 +90,7 @@ export async function createNote(
 ): Promise<NoteRow> {
   await requireMembership(db, { ...input, minimumRole: "editor" });
   const title = normalizeNoteTitle(input.title);
+  const body = normalizeNoteBody(input.body ?? "");
   const resolved = input.section;
   const targetSection =
     resolved &&
@@ -105,7 +108,7 @@ export async function createNote(
         sectionId: targetSection.id,
         sectionKind: targetSection.kind,
         title,
-        body: input.body ?? "",
+        body,
         createdBy: input.userId,
       })
       .returning();
@@ -131,7 +134,7 @@ export async function updateNote(
 
   const updates: Partial<typeof note.$inferInsert> = {};
   if (input.title !== undefined) updates.title = normalizeNoteTitle(input.title);
-  if (input.body !== undefined) updates.body = input.body;
+  if (input.body !== undefined) updates.body = normalizeNoteBody(input.body);
 
   if (Object.keys(updates).length === 0) {
     throw new NoteError("INVALID_UPDATE", "Note update has no changes");
@@ -239,5 +242,21 @@ function normalizeNoteTitle(title: string): string {
   if (!normalized) {
     throw new NoteError("INVALID_TITLE", "Note title cannot be empty");
   }
+  if (normalized.length > MAX_TITLE_LENGTH) {
+    throw new NoteError(
+      "INVALID_TITLE",
+      `Note title must be at most ${MAX_TITLE_LENGTH} characters`,
+    );
+  }
   return normalized;
+}
+
+function normalizeNoteBody(body: string): string {
+  if (body.length > MAX_BODY_LENGTH) {
+    throw new NoteError(
+      "INVALID_BODY",
+      `Note body must be at most ${MAX_BODY_LENGTH} characters`,
+    );
+  }
+  return body;
 }

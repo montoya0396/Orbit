@@ -9,6 +9,7 @@ import {
 } from "@/lib/calendar-date";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
 import { monthly, section, space } from "@/lib/db/schema";
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
   monthlyActivityChanges,
@@ -21,6 +22,7 @@ import { assertAssigneeIsMember } from "@/lib/services/assignees/assignees";
 
 export type MonthlyErrorCode =
   | "INVALID_ASSIGNEE"
+  | "INVALID_BODY"
   | "INVALID_DUE_DAY"
   | "INVALID_TITLE"
   | "INVALID_UPDATE"
@@ -89,6 +91,7 @@ export async function createMonthly(
 ): Promise<MonthlyRow> {
   await requireMembership(db, { ...input, minimumRole: "editor" });
   const title = normalizeMonthlyTitle(input.title);
+  const body = normalizeMonthlyBody(input.body ?? "");
   const dueDayOfMonth = validateDueDay(input.dueDayOfMonth);
   const monthliesSection = await findMonthliesSection(db, input.spaceId);
   const timezone = await findSpaceTimezone(db, input.spaceId);
@@ -107,7 +110,7 @@ export async function createMonthly(
         sectionId: monthliesSection.id,
         sectionKind: "monthlies",
         title,
-        body: input.body ?? "",
+        body,
         dueDayOfMonth,
         nextDueOn: nextDueOnForDueDay(
           dueDayOfMonth,
@@ -143,7 +146,7 @@ export async function updateMonthly(
     updates.title = normalizeMonthlyTitle(input.title);
   }
   if (input.body !== undefined) {
-    updates.body = input.body;
+    updates.body = normalizeMonthlyBody(input.body);
   }
   if (input.dueDayOfMonth !== undefined) {
     const dueDayOfMonth = validateDueDay(input.dueDayOfMonth);
@@ -367,7 +370,23 @@ function normalizeMonthlyTitle(title: string): string {
   if (!normalized) {
     throw new MonthlyError("INVALID_TITLE", "Monthly title cannot be empty");
   }
+  if (normalized.length > MAX_TITLE_LENGTH) {
+    throw new MonthlyError(
+      "INVALID_TITLE",
+      `Monthly title must be at most ${MAX_TITLE_LENGTH} characters`,
+    );
+  }
   return normalized;
+}
+
+function normalizeMonthlyBody(body: string): string {
+  if (body.length > MAX_BODY_LENGTH) {
+    throw new MonthlyError(
+      "INVALID_BODY",
+      `Monthly body must be at most ${MAX_BODY_LENGTH} characters`,
+    );
+  }
+  return body;
 }
 
 function validateDueDay(dueDayOfMonth: number): number {

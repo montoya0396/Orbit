@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, section, spaceMember, task } from "@/lib/db/schema";
+import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import {
   completeTask,
   createTask,
@@ -597,7 +598,7 @@ describe("Task services", () => {
     ).resolves.toMatchObject({ id: homeTask.id });
   });
 
-  it("rejects empty titles and empty updates", async () => {
+  it("rejects empty titles, over-max titles, and empty updates", async () => {
     const { space, sections, editor } = await seedSpace();
 
     await expect(
@@ -608,6 +609,15 @@ describe("Task services", () => {
         title: " ",
       }),
     ).rejects.toBeInstanceOf(TaskError);
+
+    await expect(
+      createTask(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        sectionId: sections.daily.id,
+        title: "t".repeat(MAX_TITLE_LENGTH + 1),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_TITLE" });
 
     const created = await createTask(testDb, {
       userId: editor.id,

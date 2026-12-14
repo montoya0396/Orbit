@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, note, section, spaceMember, task } from "@/lib/db/schema";
 import { createNote } from "@/lib/services/notes/notes";
@@ -166,6 +167,15 @@ describe("Section services", () => {
         userId: editor.id,
         spaceId: space.id,
         name: "",
+        kind: "tasks",
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_NAME" });
+
+    await expect(
+      createCustomSection(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        name: "n".repeat(MAX_NAME_LENGTH + 1),
         kind: "tasks",
       }),
     ).rejects.toMatchObject({ code: "INVALID_NAME" });

@@ -4,6 +4,7 @@ import { requireMembership } from "@/lib/spaces/membership";
 import { fetchSections } from "@/lib/spaces/queries/fetch-sections";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
 import { note, section, task, type SectionKind } from "@/lib/db/schema";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
   recordCreatedActivity,
@@ -335,6 +336,12 @@ function normalizeSectionName(name: string): string {
   const normalized = name.trim();
   if (!normalized) {
     throw new SectionError("INVALID_NAME", "Section name cannot be empty");
+  }
+  if (normalized.length > MAX_NAME_LENGTH) {
+    throw new SectionError(
+      "INVALID_NAME",
+      `Section name must be at most ${MAX_NAME_LENGTH} characters`,
+    );
   }
   return normalized;
 }
