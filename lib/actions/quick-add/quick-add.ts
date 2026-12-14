@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { optionalBodyString, titleString } from "@/lib/content-limits";
 import type { monthly, note, task } from "@/lib/db/schema";
 import { createMonthly } from "@/lib/services/monthlies/monthlies";
 import { createNote } from "@/lib/services/notes/notes";
@@ -15,9 +16,9 @@ const quickAddInputSchema = z
   .object({
     spaceId: z.uuid(),
     sectionId: z.uuid(),
-    title: z.string().trim().min(1, "Title cannot be empty"),
+    title: titleString("Title cannot be empty"),
     /** Optional body for Notes and Monthlies; Tasks ignore it. */
-    body: z.string().optional(),
+    body: optionalBodyString(),
     /** Optional due date for Tasks; Notes and Monthlies ignore it. */
     dueOn: z.iso.date().nullable().optional(),
     dueDayOfMonth: z

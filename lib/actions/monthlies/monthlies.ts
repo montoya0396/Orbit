@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { optionalBodyString, titleString } from "@/lib/content-limits";
 import type { monthly } from "@/lib/db/schema";
 import {
   deleteMonthly as deleteMonthlyService,
@@ -21,8 +22,8 @@ const updateMonthlyInputSchema = z
   .object({
     spaceId: z.uuid(),
     monthlyId: z.uuid(),
-    title: z.string().trim().min(1, "Monthly title cannot be empty").optional(),
-    body: z.string().optional(),
+    title: titleString("Monthly title cannot be empty").optional(),
+    body: optionalBodyString(),
     dueDayOfMonth: dueDayOfMonthSchema.optional(),
     assigneeId: z.string().min(1).nullable().optional(),
   })

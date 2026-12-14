@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
+import { titleString } from "@/lib/content-limits";
 
 export const taskIdParamsSchema = spaceIdParamsSchema.extend({
   taskId: z.uuid(),
@@ -15,7 +16,7 @@ export const listTasksQuerySchema = z
 export const createTaskBodySchema = z
   .object({
     sectionId: z.uuid(),
-    title: z.string().trim().min(1, "Task title cannot be empty"),
+    title: titleString("Task title cannot be empty"),
     dueOn: z.iso.date().nullable().optional(),
     assigneeId: z.string().min(1).nullable().optional(),
   })
@@ -23,7 +24,7 @@ export const createTaskBodySchema = z
 
 export const updateTaskBodySchema = z
   .object({
-    title: z.string().trim().min(1, "Task title cannot be empty").optional(),
+    title: titleString("Task title cannot be empty").optional(),
     dueOn: z.iso.date().nullable().optional(),
     assigneeId: z.string().min(1).nullable().optional(),
   })

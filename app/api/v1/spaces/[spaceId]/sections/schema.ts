@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { spaceIdParamsSchema } from "@/app/api/v1/schema";
+import { nameString } from "@/lib/content-limits";
 
 export const sectionIdParamsSchema = spaceIdParamsSchema.extend({
   sectionId: z.uuid(),
@@ -8,14 +9,14 @@ export const sectionIdParamsSchema = spaceIdParamsSchema.extend({
 
 export const createSectionBodySchema = z
   .object({
-    name: z.string().trim().min(1, "Section name cannot be empty"),
+    name: nameString("Section name cannot be empty"),
     kind: z.enum(["tasks", "notes", "mixed"]),
   })
   .strict();
 
 export const renameSectionBodySchema = z
   .object({
-    name: z.string().trim().min(1, "Section name cannot be empty"),
+    name: nameString("Section name cannot be empty"),
   })
   .strict();
 
