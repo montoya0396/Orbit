@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { createSection } from "@/lib/actions/sections/sections";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 
 import { Dialog, DialogField, DialogRadioPills } from "./Dialog";
 
@@ -106,6 +107,7 @@ function AddSectionDialog({ spaceId, onClose }: AddSectionDialogProps) {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="e.g. Shopping"
+          maxLength={MAX_NAME_LENGTH}
           disabled={pending}
           autoFocus
           className="rounded border border-line bg-page px-3 py-2 text-base outline-none focus:border-accent disabled:opacity-60"

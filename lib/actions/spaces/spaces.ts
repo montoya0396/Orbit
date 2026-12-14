@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { readCreatorTimeZone } from "@/lib/auth/session";
+import { nameString } from "@/lib/content-limits";
 import { SPACES_PATH } from "@/lib/spaces/paths";
 // Aliased: the actions below own these names in this module.
 import {
@@ -15,14 +16,14 @@ import { defineAction } from "../framework";
 
 const createSpaceInputSchema = z
   .object({
-    name: z.string().trim().min(1, "Space name cannot be empty"),
+    name: nameString("Space name cannot be empty"),
   })
   .strict();
 
 const renameSpaceInputSchema = z
   .object({
     spaceId: z.uuid(),
-    name: z.string().trim().min(1, "Space name cannot be empty"),
+    name: nameString("Space name cannot be empty"),
   })
   .strict();
 

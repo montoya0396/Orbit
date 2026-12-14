@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { quickAdd } from "@/lib/actions/quick-add/quick-add";
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 
 import { AssigneePicker } from "./AssigneePicker";
 import { Button } from "./Button";
@@ -110,6 +111,7 @@ export function ComposeBar({
               onChange={(event) => setTitle(event.target.value)}
               placeholder={`${label}…`}
               aria-label={label}
+              maxLength={MAX_TITLE_LENGTH}
               disabled={pending}
               className="w-full border-0 border-b border-line bg-transparent py-[0.35rem] text-[0.95rem] font-medium text-ink outline-none placeholder:text-muted placeholder:opacity-75 focus:border-accent disabled:opacity-60"
             />
@@ -119,6 +121,7 @@ export function ComposeBar({
               placeholder="Body (optional)…"
               aria-label="Note body"
               rows={3}
+              maxLength={MAX_BODY_LENGTH}
               disabled={pending}
               className="min-h-[3.25rem] w-full resize-y border-0 bg-transparent py-[0.1rem] text-[0.86rem] leading-[1.55] text-muted outline-none placeholder:text-muted placeholder:opacity-75 focus:text-ink disabled:opacity-60"
             />
@@ -149,6 +152,7 @@ export function ComposeBar({
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={`${label}…`}
                 aria-label={label}
+                maxLength={MAX_TITLE_LENGTH}
                 disabled={pending}
                 className={[
                   "min-w-0 w-full border-0 border-b border-line bg-transparent py-[0.35rem] text-[0.95rem] font-medium text-ink outline-none placeholder:text-muted placeholder:opacity-75 focus:border-accent disabled:opacity-60",
@@ -194,6 +198,7 @@ export function ComposeBar({
                 placeholder="Description (optional)…"
                 aria-label="Description"
                 rows={2}
+                maxLength={MAX_BODY_LENGTH}
                 disabled={pending}
                 className="mt-[0.45rem] min-h-[2.4rem] w-full resize-y border-0 bg-transparent py-[0.1rem] text-[0.86rem] leading-[1.5] text-muted outline-none placeholder:text-muted placeholder:opacity-75 focus:text-ink disabled:opacity-60"
               />

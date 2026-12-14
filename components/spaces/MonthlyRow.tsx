@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteMonthly, updateMonthly } from "@/lib/actions/monthlies/monthlies";
 import { toggleComplete } from "@/lib/actions/toggle-complete/toggle-complete";
 import { formatShortCalendarDate } from "@/lib/calendar-date";
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { assigneeLabel } from "@/lib/spaces/assignee-label";
 
 import { EntityHistoryDialog } from "./ActivityList";
@@ -241,6 +242,7 @@ export function MonthlyRow({
               value={draftTitle}
               onChange={(event) => setDraftTitle(event.target.value)}
               aria-label="Monthly title"
+              maxLength={MAX_TITLE_LENGTH}
               disabled={pending}
               className="min-w-0 w-full rounded border border-line bg-panel px-[0.7rem] py-2 text-[0.92rem] font-medium outline-none focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:flex-1"
             />
@@ -263,6 +265,7 @@ export function MonthlyRow({
             placeholder="Write something…"
             aria-label="Description"
             rows={3}
+            maxLength={MAX_BODY_LENGTH}
             disabled={pending}
             className="mb-[0.45rem] min-h-[4.5rem] w-full resize-y rounded border border-line bg-panel px-[0.7rem] py-2 text-[0.86rem] leading-[1.55] outline-none placeholder:text-muted focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
           />

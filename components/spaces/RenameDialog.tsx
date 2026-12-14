@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import type { ActionResult } from "@/lib/actions/result";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 
 import { Dialog, DialogField } from "./Dialog";
 
@@ -64,6 +65,7 @@ export function RenameDialog({
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
+          maxLength={MAX_NAME_LENGTH}
           disabled={pending}
           autoFocus
           className="rounded border border-line bg-page px-3 py-2 text-base outline-none focus:border-accent disabled:opacity-60"

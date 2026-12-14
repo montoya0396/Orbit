@@ -6,6 +6,7 @@ import { spaceLayoutPath } from "@/lib/spaces/paths";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { deleteNote, updateNote } from "@/lib/actions/notes/notes";
+import { MAX_BODY_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { note, section, spaceMember } from "@/lib/db/schema";
 
@@ -174,6 +175,26 @@ describe("updateNote action", () => {
     }
     const [row] = await testDb.select().from(note);
     expect(row.title).toBe("Original title");
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body over the length limit as a validation error", async () => {
+    const s = await seedNote();
+    authenticateAs(s.ownerId);
+
+    const result = await updateNote({
+      spaceId: s.spaceId,
+      noteId: s.noteId,
+      body: "b".repeat(MAX_BODY_LENGTH + 1),
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("VALIDATION_ERROR");
+      expect(result.error.issues?.[0]?.path).toEqual(["body"]);
+    }
+    const [row] = await testDb.select().from(note);
+    expect(row.body).toBe("Original body");
     expect(getRevalidatePathMock()).not.toHaveBeenCalled();
   });
 

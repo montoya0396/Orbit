@@ -7,10 +7,12 @@ import {
   createSpaceWithSystemSections,
 } from "@/lib/db/seed";
 import { space, spaceMember, type SpaceRole } from "@/lib/db/schema";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import { normalizeTimeZone } from "@/lib/timezone";
 
 export type SpaceErrorCode =
+  | "INVALID_NAME"
   | "INVALID_TIMEZONE"
   | "LAST_SPACE"
   | "PERSONAL_SPACE"
@@ -149,9 +151,10 @@ export async function createSpace(
   db: OrbitDb,
   input: CreateSpaceServiceInput,
 ): Promise<typeof space.$inferSelect> {
+  const name = normalizeSpaceName(input.name);
   const timezone = resolveTimeZone(input.timezone);
   const seeded = await createSpaceWithSystemSections(db, {
-    name: input.name,
+    name,
     timezone,
     ownerUserId: input.userId,
   });
@@ -186,10 +189,11 @@ export async function renameSpace(
   input: RenameSpaceInput,
 ): Promise<typeof space.$inferSelect> {
   await requireMembership(db, { ...input, minimumRole: "owner" });
+  const name = normalizeSpaceName(input.name);
 
   const [updated] = await db
     .update(space)
-    .set({ name: input.name })
+    .set({ name })
     .where(and(eq(space.id, input.spaceId), eq(space.isPersonal, false)))
     .returning();
 
@@ -244,6 +248,20 @@ export async function deleteSpace(
 
     return deleted;
   });
+}
+
+function normalizeSpaceName(name: string): string {
+  const normalized = name.trim();
+  if (!normalized) {
+    throw new SpaceError("INVALID_NAME", "Space name cannot be empty");
+  }
+  if (normalized.length > MAX_NAME_LENGTH) {
+    throw new SpaceError(
+      "INVALID_NAME",
+      `Space name must be at most ${MAX_NAME_LENGTH} characters`,
+    );
+  }
+  return normalized;
 }
 
 function resolveTimeZone(

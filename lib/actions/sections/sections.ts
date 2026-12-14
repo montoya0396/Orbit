@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { nameString } from "@/lib/content-limits";
 import {
   createCustomSection,
   deleteCustomSection,
@@ -15,7 +16,7 @@ import { defineAction } from "../framework";
 const createSectionInputSchema = z
   .object({
     spaceId: z.uuid(),
-    name: z.string().trim().min(1, "Section name cannot be empty"),
+    name: nameString("Section name cannot be empty"),
     kind: z.enum(["tasks", "notes", "mixed"]),
   })
   .strict();
@@ -24,7 +25,7 @@ const renameSectionInputSchema = z
   .object({
     spaceId: z.uuid(),
     sectionId: z.uuid(),
-    name: z.string().trim().min(1, "Section name cannot be empty"),
+    name: nameString("Section name cannot be empty"),
   })
   .strict();
 

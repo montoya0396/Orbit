@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { createSpace } from "@/lib/actions/spaces/spaces";
+import { MAX_NAME_LENGTH } from "@/lib/content-limits";
 import { spaceSectionPath } from "@/lib/spaces/paths";
 
 import { Dialog, DialogField } from "./Dialog";
@@ -58,6 +59,7 @@ export function CreateSpaceDialog({ onClose }: CreateSpaceDialogProps) {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="e.g. Family"
+          maxLength={MAX_NAME_LENGTH}
           disabled={pending}
           autoFocus
           className="rounded border border-line bg-page px-3 py-2 text-base outline-none focus:border-accent disabled:opacity-60"

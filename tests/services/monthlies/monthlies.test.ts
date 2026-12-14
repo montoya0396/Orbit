@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, monthly, spaceMember } from "@/lib/db/schema";
 import {
@@ -431,7 +432,7 @@ describe("Monthly services", () => {
     });
   });
 
-  it("exposes a structured Monthly error for invalid titles", async () => {
+  it("exposes a structured Monthly error for invalid titles and over-max content", async () => {
     const { space, editor } = await seedSpace();
 
     await expect(
@@ -442,6 +443,25 @@ describe("Monthly services", () => {
         dueDayOfMonth: 1,
       }),
     ).rejects.toBeInstanceOf(MonthlyError);
+
+    await expect(
+      createMonthly(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        title: "t".repeat(MAX_TITLE_LENGTH + 1),
+        dueDayOfMonth: 1,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_TITLE" });
+
+    await expect(
+      createMonthly(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        title: "Ok title",
+        body: "b".repeat(MAX_BODY_LENGTH + 1),
+        dueDayOfMonth: 1,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_BODY" });
   });
 
   it("records created Activity and nothing when create is denied", async () => {

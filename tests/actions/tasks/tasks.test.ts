@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { deleteTask, moveTask, updateTask } from "@/lib/actions/tasks/tasks";
+import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { section, spaceMember, task } from "@/lib/db/schema";
 import { spaceLayoutPath } from "@/lib/spaces/paths";
@@ -273,6 +274,26 @@ describe("updateTask action", () => {
       spaceId: s.spaceId,
       taskId: s.taskId,
       title: "   ",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("VALIDATION_ERROR");
+      expect(result.error.issues?.[0]?.path).toEqual(["title"]);
+    }
+    const [row] = await testDb.select().from(task);
+    expect(row.title).toBe("Original title");
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("rejects a title over the length limit as a validation error", async () => {
+    const s = await seedTask();
+    authenticateAs(s.ownerId);
+
+    const result = await updateTask({
+      spaceId: s.spaceId,
+      taskId: s.taskId,
+      title: "t".repeat(MAX_TITLE_LENGTH + 1),
     });
 
     expect(result.ok).toBe(false);

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { optionalBodyString, titleString } from "@/lib/content-limits";
 import type { note } from "@/lib/db/schema";
 import {
   deleteNote as deleteNoteService,
@@ -15,8 +16,8 @@ const updateNoteInputSchema = z
   .object({
     spaceId: z.uuid(),
     noteId: z.uuid(),
-    title: z.string().trim().min(1, "Note title cannot be empty").optional(),
-    body: z.string().optional(),
+    title: titleString("Note title cannot be empty").optional(),
+    body: optionalBodyString(),
   })
   .strict()
   .refine(

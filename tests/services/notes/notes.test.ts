@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { activity, note, spaceMember } from "@/lib/db/schema";
 import { createCustomSection } from "@/lib/services/sections/sections";
@@ -280,7 +281,7 @@ describe("Note services", () => {
     ).resolves.toMatchObject({ id: homeNote.id });
   });
 
-  it("rejects empty titles and empty updates", async () => {
+  it("rejects empty titles, over-max content, and empty updates", async () => {
     const { space, editor, notesSection } = await seedSpace();
 
     await expect(
@@ -291,6 +292,25 @@ describe("Note services", () => {
         title: " ",
       }),
     ).rejects.toBeInstanceOf(NoteError);
+
+    await expect(
+      createNote(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        sectionId: notesSection.id,
+        title: "t".repeat(MAX_TITLE_LENGTH + 1),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_TITLE" });
+
+    await expect(
+      createNote(testDb, {
+        userId: editor.id,
+        spaceId: space.id,
+        sectionId: notesSection.id,
+        title: "Ok title",
+        body: "b".repeat(MAX_BODY_LENGTH + 1),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_BODY" });
 
     const created = await createNote(testDb, {
       userId: editor.id,

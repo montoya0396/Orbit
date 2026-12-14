@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { titleString } from "@/lib/content-limits";
 import type { task } from "@/lib/db/schema";
 import {
   deleteTask as deleteTaskService,
@@ -16,7 +17,7 @@ const updateTaskInputSchema = z
   .object({
     spaceId: z.uuid(),
     taskId: z.uuid(),
-    title: z.string().trim().min(1, "Task title cannot be empty").optional(),
+    title: titleString("Task title cannot be empty").optional(),
     dueOn: z.iso.date().nullable().optional(),
     assigneeId: z.string().min(1).nullable().optional(),
   })
