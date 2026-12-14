@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteTask, updateTask } from "@/lib/actions/tasks/tasks";
 import { toggleComplete } from "@/lib/actions/toggle-complete/toggle-complete";
 import { formatShortCalendarDate } from "@/lib/calendar-date";
+import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { assigneeLabel } from "@/lib/spaces/assignee-label";
 
 import { EntityHistoryDialog } from "./ActivityList";
@@ -237,6 +238,7 @@ export function TaskRow({
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
             aria-label="Task title"
+            maxLength={MAX_TITLE_LENGTH}
             disabled={pending}
             className="mb-[0.45rem] w-full rounded border border-line bg-panel px-[0.7rem] py-2 text-[0.92rem] font-medium outline-none focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
           />

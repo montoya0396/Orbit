@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { deleteNote, updateNote } from "@/lib/actions/notes/notes";
+import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -82,6 +83,7 @@ export function NoteRow({
               value={draftTitle}
               onChange={(event) => setDraftTitle(event.target.value)}
               placeholder="Note title"
+              maxLength={MAX_TITLE_LENGTH}
               disabled={pending}
               className="w-full rounded-md border border-line bg-bg px-3 py-[0.55rem] text-[0.92rem] font-medium outline-none focus:border-accent focus:bg-panel disabled:opacity-60"
             />
@@ -90,6 +92,7 @@ export function NoteRow({
               onChange={(event) => setDraftBody(event.target.value)}
               placeholder="Write something…"
               rows={3}
+              maxLength={MAX_BODY_LENGTH}
               disabled={pending}
               className="min-h-[5rem] w-full resize-y rounded-md border border-line bg-bg px-3 py-[0.55rem] text-[0.86rem] leading-[1.6] outline-none focus:border-accent focus:bg-panel disabled:opacity-60"
             />
