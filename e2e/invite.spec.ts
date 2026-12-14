@@ -13,6 +13,7 @@ import {
   cookieHeader,
   createVerifiedUser,
   expirePendingInvite,
+  fillPassword,
   findPendingInvite,
   markEmailVerified,
   newInviteBearerToken,
@@ -134,7 +135,7 @@ test.describe("Invite accept and ShareBar management", () => {
     const spaceName = `Invite Join ${runSuffix()}`;
     const spaceId = await createOwnedSpace(spaceName);
     const recipientEmail = `new-member-${runSuffix()}@e2e.orbit.test`;
-    const password = `orbit-e2e-${runSuffix()}aa`;
+    const password = `Orbit-e2e-${runSuffix()}1!`;
     const rawToken = newInviteBearerToken();
 
     await authenticateOwner(page, spaceId);
@@ -160,8 +161,30 @@ test.describe("Invite accept and ShareBar management", () => {
     await expect(page).toHaveURL(/\/sign-up\?/);
     await page.getByLabel("Name").fill("Invite Newcomer");
     await page.getByLabel("Email").fill(recipientEmail);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Create account" }).click();
+
+    const createAccount = page.getByRole("button", { name: "Create account" });
+    const checklist = page.getByRole("list");
+    const lengthRule = checklist.getByRole("listitem").filter({
+      hasText: "At least 8 characters",
+    });
+    const digitRule = checklist.getByRole("listitem").filter({
+      hasText: "At least 1 digit",
+    });
+
+    await expect(createAccount).toBeDisabled();
+    await expect(lengthRule).toContainText("Not met:");
+
+    // Long enough for min length + uppercase, but missing digit/special.
+    await fillPassword(page, "Orbitxxxx");
+    await expect(createAccount).toBeDisabled();
+    await expect(lengthRule).toContainText("Met:");
+    await expect(digitRule).toContainText("Not met:");
+
+    await fillPassword(page, password);
+    await expect(lengthRule).toContainText("Met:");
+    await expect(digitRule).toContainText("Met:");
+    await expect(createAccount).toBeEnabled();
+    await createAccount.click();
     await expect(
       page.getByRole("heading", { name: "Verify your email" }),
     ).toBeVisible();
@@ -170,7 +193,7 @@ test.describe("Invite accept and ShareBar management", () => {
     await page.getByRole("link", { name: "Back to sign in" }).click();
     await expect(page).toHaveURL(/\/sign-in\?/);
     await page.getByLabel("Email").fill(recipientEmail);
-    await page.getByLabel("Password").fill(password);
+    await fillPassword(page, password);
     await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(

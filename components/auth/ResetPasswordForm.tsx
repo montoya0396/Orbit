@@ -11,10 +11,10 @@ import {
 
 import { authClient, NETWORK_ERROR_MESSAGE } from "@/lib/auth/client";
 import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/auth/paths";
-import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
+import { passwordMeetsPolicy } from "@/lib/auth/password-policy";
 import { AuthLink } from "@/components/auth/kit/AuthLink";
-import { Field } from "@/components/auth/kit/AuthField";
 import { FormMessage } from "@/components/auth/kit/FormMessage";
+import { PasswordField } from "@/components/auth/kit/PasswordField";
 import { SubmitButton } from "@/components/auth/kit/AuthSubmitButton";
 
 function createResetTokenStore() {
@@ -56,6 +56,10 @@ export function ResetPasswordForm() {
   );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const canSubmit =
+    passwordMeetsPolicy(password) && password === confirm && confirm.length > 0;
 
   useEffect(() => {
     // Keep the bearer token in the external store only. It never enters a
@@ -67,10 +71,16 @@ export function ResetPasswordForm() {
     event.preventDefault();
     if (!token) return;
     const form = new FormData(event.currentTarget);
-    const password = String(form.get("password") ?? "");
+    const nextPassword = String(form.get("password") ?? "");
+    const nextConfirm = String(form.get("confirm") ?? "");
 
-    if (password !== String(form.get("confirm") ?? "")) {
+    if (nextPassword !== nextConfirm) {
       setError("Those passwords do not match.");
+      return;
+    }
+
+    if (!passwordMeetsPolicy(nextPassword)) {
+      setError("Choose a password that meets every requirement.");
       return;
     }
 
@@ -79,7 +89,7 @@ export function ResetPasswordForm() {
 
     try {
       const { error: failure } = await authClient.resetPassword({
-        newPassword: password,
+        newPassword: nextPassword,
         token,
       });
 
@@ -108,25 +118,29 @@ export function ResetPasswordForm() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3.5">
-      <Field
+      <PasswordField
         label="New password"
         name="password"
-        type="password"
         autoComplete="new-password"
-        minLength={MIN_PASSWORD_LENGTH}
         required
-        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        showChecklist
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
       />
-      <Field
+      <PasswordField
         label="Confirm password"
         name="confirm"
-        type="password"
         autoComplete="new-password"
-        minLength={MIN_PASSWORD_LENGTH}
         required
+        value={confirm}
+        onChange={(event) => setConfirm(event.target.value)}
       />
       {error ? <FormMessage>{error}</FormMessage> : null}
-      <SubmitButton pending={pending} pendingLabel="Saving…">
+      <SubmitButton
+        pending={pending}
+        disabled={!canSubmit}
+        pendingLabel="Saving…"
+      >
         Set new password
       </SubmitButton>
     </form>

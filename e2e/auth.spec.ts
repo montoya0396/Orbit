@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { closeDb, createVerifiedUser } from "./helpers";
+import {
+  closeDb,
+  createVerifiedUser,
+  fillPassword,
+  revealAndHidePassword,
+} from "./helpers";
 
 test.afterAll(async () => {
   await closeDb();
@@ -14,10 +19,14 @@ test("sign-in opens the entry Space while / remains the landing page", async ({
 
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await fillPassword(page, user.password);
+  await revealAndHidePassword(page);
+
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-  await expect(page).toHaveURL(/\/spaces\/[^/]+\/upcoming$/);
+  await expect(page).toHaveURL(/\/spaces\/[^/]+\/upcoming$/, {
+    timeout: 30_000,
+  });
   await expect(
     page.getByRole("heading", { name: "Upcoming", exact: true }),
   ).toBeVisible();

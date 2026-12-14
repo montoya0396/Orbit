@@ -23,10 +23,10 @@ let auth: Auth;
 const CREDENTIALS = {
   name: "Jonathan Montoya",
   email: "jon@orbit.test",
-  password: "orbit-old-password",
+  password: "Orbit-old-password1!",
 };
 
-const NEW_PASSWORD = "orbit-new-password";
+const NEW_PASSWORD = "Orbit-new-password1!";
 
 /**
  * Mirrors Better Auth's defaultKeyHasher: SHA-256 of the full identifier,
@@ -197,7 +197,7 @@ describe("password reset", () => {
     expect(
       await failureOf(
         auth.api.resetPassword({
-          body: { newPassword: "orbit-replayed-password", token },
+          body: { newPassword: "Orbit-replayed-password1!", token },
         }),
       ),
     ).toEqual({ status: "BAD_REQUEST", code: "INVALID_TOKEN" });

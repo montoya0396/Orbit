@@ -8,6 +8,7 @@ import { authCallbackUrl, verifyEmailPath } from "@/lib/auth/paths";
 
 import { Field } from "@/components/auth/kit/AuthField";
 import { FormMessage } from "@/components/auth/kit/FormMessage";
+import { PasswordField } from "@/components/auth/kit/PasswordField";
 import { SubmitButton } from "@/components/auth/kit/AuthSubmitButton";
 
 const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
@@ -66,10 +67,9 @@ export function SignInForm({
         autoComplete="email"
         required
       />
-      <Field
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="current-password"
         required
       />

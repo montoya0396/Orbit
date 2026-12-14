@@ -49,6 +49,19 @@ describe("better auth configuration", () => {
     expect(auth.options.emailAndPassword?.minPasswordLength).toBe(8);
   });
 
+  it("enforces password composition via hooks.before (spec §3)", () => {
+    expect(auth.options.hooks?.before).toBeTruthy();
+    expect(typeof auth.options.hooks?.before).toBe("function");
+  });
+
+  it("does not register the haveIBeenPwned plugin", () => {
+    const pluginIds = (auth.options.plugins ?? []).map(
+      (plugin) => plugin.id,
+    );
+    expect(pluginIds).toEqual(["next-cookies"]);
+    expect(pluginIds).not.toContain("have-i-been-pwned");
+  });
+
   it("uses database-backed rate limits and explicitly trusts the app origin", () => {
     expect(auth.options.rateLimit?.storage).toBe("database");
     expect(auth.options.trustedOrigins).toEqual(

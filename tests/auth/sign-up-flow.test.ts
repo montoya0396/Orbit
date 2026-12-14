@@ -24,7 +24,7 @@ let auth: Auth;
 const CREDENTIALS = {
   name: "Jonathan Montoya",
   email: "jon@orbit.test",
-  password: "orbit-test-password",
+  password: "Orbit-test-password1!",
 };
 
 /** The link Better Auth handed to the mailer for the most recent send. */
