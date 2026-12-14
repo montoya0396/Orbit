@@ -1,5 +1,5 @@
 import { Pool } from "@neondatabase/serverless";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 import {
   hashInviteToken,
@@ -128,6 +128,39 @@ export async function authenticatePage(
       sameSite: "Lax",
     },
   ]);
+}
+
+/**
+ * Auth password input for a visible field label. Uses exact label matching so
+ * nearby show/hide controls are never selected.
+ */
+export function passwordField(page: Page, label = "Password"): Locator {
+  return page.getByLabel(label, { exact: true });
+}
+
+/** Fills an auth password field and leaves it as type=password. */
+export async function fillPassword(
+  page: Page,
+  password: string,
+  label = "Password",
+): Promise<void> {
+  await passwordField(page, label).fill(password);
+}
+
+/**
+ * Confirms the show/hide control toggles the input type, then restores
+ * type=password so a following submit still behaves like a normal sign-in.
+ */
+export async function revealAndHidePassword(
+  page: Page,
+  label = "Password",
+): Promise<void> {
+  const field = passwordField(page, label);
+  await expect(field).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show characters" }).click();
+  await expect(field).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide characters" }).click();
+  await expect(field).toHaveAttribute("type", "password");
 }
 
 /** The v1 API authenticates by session cookie header, like the browser. */

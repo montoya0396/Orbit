@@ -112,7 +112,10 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          // Avoid aria-label text that substring-matches the field label
+          // ("Password"), so getByLabel("Password") targets the input only.
+          aria-label={visible ? "Hide characters" : "Show characters"}
+          aria-controls={inputId}
           aria-pressed={visible}
           className={[
             "absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center text-(--auth-muted) hover:text-(--auth-ink)",
