@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 
@@ -192,9 +193,8 @@ interface UndoToastPanelProps {
 }
 
 /**
- * Viewport-fixed, aligned with the Active Space column: same max width as
- * SpaceLayout's main, and the same desktop sidebar offset as SpaceSidebarShell.
- * Rendered beside main so main's overflow-x clipping cannot hide it.
+ * Top-center ledger strip (prototype 1) with prototype 4's accent drain bar.
+ * Centered in the Active Space column so the sidebar does not pull it off.
  */
 function UndoToastPanel({
   toast,
@@ -205,14 +205,14 @@ function UndoToastPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const toastId = toast?.id ?? null;
   const refusal = toast?.refusal ?? null;
+  const drainMs = refusal ? REFUSAL_DISMISS_MS : UNDO_DISMISS_MS;
 
   useEffect(() => {
     if (toastId === null || pending) return;
     const id = toastId;
-    const delay = refusal ? REFUSAL_DISMISS_MS : UNDO_DISMISS_MS;
-    const timer = window.setTimeout(() => onDismiss(id), delay);
+    const timer = window.setTimeout(() => onDismiss(id), drainMs);
     return () => window.clearTimeout(timer);
-  }, [toastId, refusal, pending, onDismiss]);
+  }, [toastId, refusal, pending, drainMs, onDismiss]);
 
   useEffect(() => {
     if (toastId === null) return;
@@ -252,55 +252,78 @@ function UndoToastPanel({
   const request = toast.request;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4 lg:pl-(--sidebar-w)">
-      <div className="w-full max-w-[720px] px-4 sm:px-6">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center pt-4 lg:pl-(--sidebar-w)">
+      <div className="w-full max-w-[26rem] px-4">
         <div
           ref={panelRef}
           role={toast.refusal ? "alert" : "status"}
           aria-live={toast.refusal ? "assertive" : "polite"}
           aria-atomic="true"
-          className="pointer-events-auto flex items-center gap-3 rounded border border-line bg-panel px-3.5 py-2.5 shadow-[0_12px_32px_rgba(28,25,23,0.12)]"
+          className="pointer-events-auto relative overflow-hidden rounded border border-line bg-panel shadow-[0_10px_28px_rgba(28,25,23,0.1)]"
         >
-          <div className="min-w-0 flex-1">
-            {toast.refusal ? (
-              <p className="text-[0.9rem] font-medium text-ink">{toast.refusal}</p>
-            ) : (
-              <>
-                <p className="truncate text-[0.95rem] font-medium text-ink">
-                  {request.title}
+          <div className="flex items-center gap-3 px-3.5 pb-3 pt-2.5">
+            <div className="min-w-0 flex-1">
+              {toast.refusal ? (
+                <p className="text-[0.9rem] font-medium text-ink">
+                  {toast.refusal}
                 </p>
-                {request.kind === "monthly" ? (
-                  <p className="mt-0.5 truncate text-[0.8rem] text-muted">
-                    Undo restores {request.priorDueLabel}
+              ) : (
+                <>
+                  <p className="font-mono text-[0.62rem] uppercase tracking-[0.08em] text-muted">
+                    Undo window
                   </p>
-                ) : null}
-                {toast.error ? (
-                  <p className="mt-0.5 text-[0.8rem] font-medium text-accent">
-                    {toast.error}
+                  <p className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
+                    {request.title}
                   </p>
-                ) : null}
-              </>
+                  {request.kind === "monthly" ? (
+                    <p className="mt-0.5 truncate text-[0.78rem] text-muted">
+                      Undo restores {request.priorDueLabel}
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 truncate text-[0.78rem] text-muted">
+                      Reopen from this window
+                    </p>
+                  )}
+                  {toast.error ? (
+                    <p className="mt-0.5 text-[0.8rem] font-medium text-accent">
+                      {toast.error}
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+            {toast.refusal ? null : (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel="Undoing…"
+                  onClick={onUndo}
+                  className="rounded bg-ink px-2.5 py-1.5 text-[0.78rem] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Undo
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => onDismiss(toast.id)}
+                  disabled={pending}
+                  className="rounded px-2 py-1.5 text-[0.78rem] font-semibold text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                >
+                  Dismiss
+                </button>
+              </div>
             )}
           </div>
-          {toast.refusal ? null : (
-            <Button
-              type="button"
-              pending={pending}
-              pendingLabel="Undoing…"
-              onClick={onUndo}
-              className="shrink-0 rounded bg-ink px-3 py-1.5 text-[0.8rem] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              Undo
-            </Button>
-          )}
-          <button
-            type="button"
-            onClick={() => onDismiss(toast.id)}
-            disabled={pending}
-            className="shrink-0 rounded px-2 py-1.5 text-[0.8rem] font-semibold text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
-          >
-            Dismiss
-          </button>
+          {!pending ? (
+            <div
+              key={`${toast.id}-${toast.refusal ? "refusal" : "offer"}`}
+              aria-hidden
+              className="undo-toast-drain absolute inset-x-0 bottom-0 h-[3px] bg-accent"
+              style={
+                { "--undo-toast-ms": `${drainMs}ms` } as CSSProperties
+              }
+            />
+          ) : null}
         </div>
       </div>
     </div>

@@ -44,7 +44,7 @@ export function SpaceLayout({
 
   return (
     <UndoToastProvider key={activeSpace.id} spaceId={activeSpace.id}>
-      <main className="mx-auto w-full min-w-0 max-w-[720px] overflow-x-hidden px-4 py-5 pb-16 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full min-w-0 max-w-[720px] overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6">
         <div className="mb-5 flex min-w-0 items-start justify-between gap-3 sm:gap-4">
           <header className="min-w-0 flex-1">
             <div className="mb-1 flex min-w-0 items-center gap-2 font-mono text-[0.7rem] uppercase tracking-[0.08em] text-accent">
