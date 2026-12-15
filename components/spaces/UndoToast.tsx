@@ -29,8 +29,16 @@ const PERIOD_ALREADY_CHANGED = "That period already changed.";
  * What Undo should restore. Display only: Monthly undo sends the activity id,
  * and Task undo sends the task id. spaceId comes from the provider.
  */
+interface UndoToastRestored {
+  /**
+   * Called after Undo succeeds. Upcoming uses this to release a one-way Done
+   * button when the row stays mounted (a Task's due date does not change).
+   */
+  onUndone?: () => void;
+}
+
 export type UndoToastRequest =
-  | {
+  | ({
       kind: "monthly";
       /** Activity row from the completion. Undo does not accept a due date. */
       activityId: string;
@@ -40,12 +48,12 @@ export type UndoToastRequest =
        * "Undo restores {priorDueLabel}".
        */
       priorDueLabel: string;
-    }
-  | {
+    } & UndoToastRestored)
+  | ({
       kind: "task";
       taskId: string;
       title: string;
-    };
+    } & UndoToastRestored);
 
 interface UndoToastModel {
   id: number;
@@ -117,6 +125,7 @@ export function UndoToastProvider({
                 activityId: snapshot.request.activityId,
               });
 
+        if (result.ok) snapshot.request.onUndone?.();
         setToast((latest) => {
           if (!latest || latest.id !== snapshot.id) return latest;
           if (result.ok) return null;
