@@ -22,7 +22,12 @@ export type ToggleCompleteInput = z.input<typeof toggleCompleteInputSchema>;
 /** The mutated entity, tagged so views can update the right row in place. */
 export type ToggleCompleteUpdated =
   | { entity: "task"; task: typeof task.$inferSelect }
-  | { entity: "monthly"; monthly: typeof monthly.$inferSelect };
+  | {
+      entity: "monthly";
+      monthly: typeof monthly.$inferSelect;
+      /** Activity row that holds the Monthly undo snapshot. */
+      activityId: string;
+    };
 
 export type ToggleCompleteResult = ActionResult<ToggleCompleteUpdated>;
 
@@ -38,13 +43,15 @@ export const toggleComplete = defineAction(
   async (parsed, { userId, db }): Promise<ToggleCompleteUpdated> => {
     switch (parsed.entity) {
       case "monthly": {
+        const completed = await completeMonthly(db, {
+          userId,
+          spaceId: parsed.spaceId,
+          monthlyId: parsed.entityId,
+        });
         return {
           entity: "monthly",
-          monthly: await completeMonthly(db, {
-            userId,
-            spaceId: parsed.spaceId,
-            monthlyId: parsed.entityId,
-          }),
+          monthly: completed.monthly,
+          activityId: completed.activityId,
         };
       }
       case "task": {

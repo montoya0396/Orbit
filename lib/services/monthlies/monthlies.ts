@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 
 import { requireMembership } from "@/lib/spaces/membership";
 import { fetchMonthlies } from "@/lib/spaces/queries/fetch-monthlies";
@@ -8,7 +8,7 @@ import {
   nextDueOnForDueDay,
 } from "@/lib/calendar-date";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
-import { monthly, section, space } from "@/lib/db/schema";
+import { activity, monthly, notificationLog, section, space } from "@/lib/db/schema";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
@@ -17,8 +17,13 @@ import {
   recordCreatedActivity,
   recordDeletedActivity,
   recordUpdateActivity,
+  type ActivityDetails,
 } from "@/lib/services/activity/activity";
 import { assertAssigneeIsMember } from "@/lib/services/assignees/assignees";
+import { reminderIdempotencyKey } from "@/lib/services/notifications/notifications";
+
+/** Matches the undo toast. A completion this old cannot be undone. */
+export const MONTHLY_UNDO_WINDOW_MS = 8_000;
 
 export type MonthlyErrorCode =
   | "INVALID_ASSIGNEE"
@@ -27,6 +32,7 @@ export type MonthlyErrorCode =
   | "INVALID_TITLE"
   | "INVALID_UPDATE"
   | "MONTHLY_NOT_FOUND"
+  | "MONTHLY_UNDO_CONFLICT"
   | "MONTHLIES_SECTION_NOT_FOUND";
 
 export class MonthlyError extends DomainError<MonthlyErrorCode> {
@@ -53,6 +59,18 @@ export interface CreateMonthlyInput extends MonthlyAccessInput {
 
 export interface GetMonthlyInput extends MonthlyAccessInput {
   monthlyId: string;
+}
+
+export interface UndoMonthlyCompletionInput extends MonthlyAccessInput {
+  activityId: string;
+  /** Optional clock for the undo window; defaults to wall clock. */
+  now?: Date;
+}
+
+/** The completed Monthly plus the Activity row that holds its undo snapshot. */
+export interface CompletedMonthly {
+  monthly: MonthlyRow;
+  activityId: string;
 }
 
 export interface UpdateMonthlyInput extends GetMonthlyInput {
@@ -244,11 +262,12 @@ export async function deleteMonthly(
 /**
  * Completes the current Monthly period and advances its next due date by one
  * calendar month, clamping authored days such as 31 to the month's last day.
+ * The Activity id is the undo handle. Its snapshot is the source of truth.
  */
 export async function completeMonthly(
   db: OrbitDb,
   input: GetMonthlyInput,
-): Promise<MonthlyRow> {
+): Promise<CompletedMonthly> {
   await requireMembership(db, { ...input, minimumRole: "editor" });
 
   return db.transaction(async (tx) => {
@@ -285,7 +304,7 @@ export async function completeMonthly(
       throw new MonthlyError("MONTHLY_NOT_FOUND", "Monthly was not found");
     }
 
-    await recordCompletedActivity(tx, {
+    const activityId = await recordCompletedActivity(tx, {
       spaceId: input.spaceId,
       actorUserId: input.userId,
       entityType: "monthly",
@@ -300,7 +319,139 @@ export async function completeMonthly(
         : null,
       previousLastCompletedBy: current.lastCompletedBy,
     });
-    return completed;
+    return { monthly: completed, activityId };
+  });
+}
+
+/**
+ * Restores the Monthly fields stored on a completion Activity row.
+ * Client dates are ignored. The snapshot is the source of truth, and the
+ * Monthly updates only when `nextDueOn` is still the advanced value.
+ */
+export async function undoMonthlyCompletion(
+  db: OrbitDb,
+  input: UndoMonthlyCompletionInput,
+): Promise<MonthlyRow> {
+  await requireMembership(db, { ...input, minimumRole: "editor" });
+  const now = input.now ?? new Date();
+
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(activity)
+      .where(
+        and(
+          eq(activity.id, input.activityId),
+          eq(activity.spaceId, input.spaceId),
+        ),
+      )
+      .limit(1);
+
+    if (
+      !row ||
+      row.entityType !== "monthly" ||
+      row.action !== "completed"
+    ) {
+      throw new MonthlyError(
+        "MONTHLY_NOT_FOUND",
+        "Monthly completion was not found",
+      );
+    }
+
+    if (row.undoneAt !== null || monthlyUndoExpired(row.createdAt, now)) {
+      throw new MonthlyError(
+        "MONTHLY_UNDO_CONFLICT",
+        "Monthly completion can no longer be undone",
+      );
+    }
+
+    const snapshot = readMonthlyUndoSnapshot(row.details);
+    if (!snapshot) {
+      throw new MonthlyError(
+        "MONTHLY_NOT_FOUND",
+        "Monthly completion was not found",
+      );
+    }
+
+    const [restored] = await tx
+      .update(monthly)
+      .set({
+        nextDueOn: snapshot.previousNextDueOn,
+        lastCompletedAt: snapshot.previousLastCompletedAt,
+        lastCompletedBy: snapshot.previousLastCompletedBy,
+      })
+      .where(
+        and(
+          eq(monthly.id, row.entityId),
+          eq(monthly.spaceId, input.spaceId),
+          eq(monthly.nextDueOn, snapshot.nextDueOn),
+        ),
+      )
+      .returning();
+
+    if (!restored) {
+      const [existing] = await tx
+        .select({ id: monthly.id })
+        .from(monthly)
+        .where(
+          and(
+            eq(monthly.id, row.entityId),
+            eq(monthly.spaceId, input.spaceId),
+          ),
+        )
+        .limit(1);
+      if (!existing) {
+        throw new MonthlyError("MONTHLY_NOT_FOUND", "Monthly was not found");
+      }
+      throw new MonthlyError(
+        "MONTHLY_UNDO_CONFLICT",
+        "Monthly completion can no longer be undone",
+      );
+    }
+
+    const [marked] = await tx
+      .update(activity)
+      .set({ undoneAt: now })
+      .where(
+        and(
+          eq(activity.id, row.id),
+          eq(activity.spaceId, input.spaceId),
+          isNull(activity.undoneAt),
+        ),
+      )
+      .returning({ id: activity.id });
+
+    if (!marked) {
+      throw new MonthlyError(
+        "MONTHLY_UNDO_CONFLICT",
+        "Monthly completion can no longer be undone",
+      );
+    }
+
+    const advancedPeriod = snapshot.nextDueOn.slice(0, 7);
+    const idempotencyKey = reminderIdempotencyKey(
+      "monthly_due",
+      row.entityId,
+      advancedPeriod,
+    );
+    // Same key lock as sendReminder, so this delete cannot remove another send.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${idempotencyKey})::bigint)`,
+    );
+    await tx
+      .delete(notificationLog)
+      .where(
+        and(
+          eq(notificationLog.spaceId, input.spaceId),
+          eq(notificationLog.kind, "monthly_due"),
+          eq(notificationLog.entityId, row.entityId),
+          eq(notificationLog.period, advancedPeriod),
+          eq(notificationLog.idempotencyKey, idempotencyKey),
+          gte(notificationLog.sentAt, row.createdAt),
+        ),
+      );
+
+    return restored;
   });
 }
 
@@ -397,4 +548,59 @@ function validateDueDay(dueDayOfMonth: number): number {
     );
   }
   return dueDayOfMonth;
+}
+
+function monthlyUndoExpired(createdAt: Date, now: Date): boolean {
+  return now.getTime() - createdAt.getTime() >= MONTHLY_UNDO_WINDOW_MS;
+}
+
+interface MonthlyUndoSnapshot {
+  previousNextDueOn: string;
+  nextDueOn: string;
+  previousLastCompletedAt: Date | null;
+  previousLastCompletedBy: string | null;
+}
+
+/** Reads the completion snapshot. Returns null when the row cannot be restored. */
+function readMonthlyUndoSnapshot(details: unknown): MonthlyUndoSnapshot | null {
+  if (details == null || typeof details !== "object" || Array.isArray(details)) {
+    return null;
+  }
+  const record = details as ActivityDetails;
+  if (
+    !isCalendarDate(record.previousNextDueOn) ||
+    !isCalendarDate(record.nextDueOn) ||
+    !Object.prototype.hasOwnProperty.call(record, "previousLastCompletedAt") ||
+    !Object.prototype.hasOwnProperty.call(record, "previousLastCompletedBy")
+  ) {
+    return null;
+  }
+
+  const completedBy = record.previousLastCompletedBy;
+  if (completedBy !== null && typeof completedBy !== "string") return null;
+  if (completedBy === "") return null;
+
+  const completedAt = record.previousLastCompletedAt;
+  if (completedAt === null) {
+    return {
+      previousNextDueOn: record.previousNextDueOn,
+      nextDueOn: record.nextDueOn,
+      previousLastCompletedAt: null,
+      previousLastCompletedBy: completedBy,
+    };
+  }
+  if (typeof completedAt !== "string") return null;
+  const parsed = new Date(completedAt);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  return {
+    previousNextDueOn: record.previousNextDueOn,
+    nextDueOn: record.nextDueOn,
+    previousLastCompletedAt: parsed,
+    previousLastCompletedBy: completedBy,
+  };
+}
+
+function isCalendarDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }

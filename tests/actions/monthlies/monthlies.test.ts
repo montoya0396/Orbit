@@ -4,9 +4,14 @@ import "../../setup/action-mocks";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { deleteMonthly, updateMonthly } from "@/lib/actions/monthlies/monthlies";
+import {
+  deleteMonthly,
+  undoMonthlyCompletion,
+  updateMonthly,
+} from "@/lib/actions/monthlies/monthlies";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
-import { monthly, spaceMember } from "@/lib/db/schema";
+import { activity, monthly, spaceMember } from "@/lib/db/schema";
+import { completeMonthly as completeMonthlyService } from "@/lib/services/monthlies/monthlies";
 import { spaceLayoutPath } from "@/lib/spaces/paths";
 
 import {
@@ -500,6 +505,142 @@ describe("deleteMonthly action", () => {
       expect(result.error.code).toBe("MONTHLY_NOT_FOUND");
     }
     expect(await testDb.select().from(monthly)).toHaveLength(2);
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+});
+
+describe("undoMonthlyCompletion action", () => {
+  beforeAll(async () => {
+    setTestDatabase(testDb);
+    await migrateTestDb();
+  });
+
+  beforeEach(async () => {
+    await truncateAll();
+    getRequireVerifiedSessionMock().mockReset();
+    getRevalidatePathMock().mockReset();
+  });
+
+  it("restores the Monthly and revalidates the Space layout", async () => {
+    const s = await seedMonthly();
+    const completed = await completeMonthlyService(testDb, {
+      userId: s.editorId,
+      spaceId: s.spaceId,
+      monthlyId: s.monthlyId,
+    });
+    authenticateAs(s.ownerId);
+
+    const result = await undoMonthlyCompletion({
+      spaceId: s.spaceId,
+      activityId: completed.activityId,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("Expected the undo to succeed");
+    expect(result.data.id).toBe(s.monthlyId);
+    expect(result.data.nextDueOn).toBe("2030-06-15");
+    expect(result.data.lastCompletedAt).toBeNull();
+    expect(result.data.lastCompletedBy).toBeNull();
+    const [row] = await testDb.select().from(monthly);
+    expect(row.nextDueOn).toBe("2030-06-15");
+    const [marked] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.id, completed.activityId));
+    expect(marked.undoneAt).toBeInstanceOf(Date);
+    expect(getRevalidatePathMock()).toHaveBeenCalledTimes(1);
+    expect(getRevalidatePathMock()).toHaveBeenCalledWith(
+      spaceLayoutPath(s.spaceId),
+      "layout",
+    );
+  });
+
+  it("conflicts after a second completion and does not revalidate", async () => {
+    const s = await seedMonthly();
+    const first = await completeMonthlyService(testDb, {
+      userId: s.editorId,
+      spaceId: s.spaceId,
+      monthlyId: s.monthlyId,
+    });
+    await completeMonthlyService(testDb, {
+      userId: s.editorId,
+      spaceId: s.spaceId,
+      monthlyId: s.monthlyId,
+    });
+    authenticateAs(s.editorId);
+
+    const result = await undoMonthlyCompletion({
+      spaceId: s.spaceId,
+      activityId: first.activityId,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("MONTHLY_UNDO_CONFLICT");
+    }
+    const [row] = await testDb.select().from(monthly);
+    expect(row.nextDueOn).toBe("2030-08-15");
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("blocks read-only Members", async () => {
+    const s = await seedMonthly();
+    const completed = await completeMonthlyService(testDb, {
+      userId: s.editorId,
+      spaceId: s.spaceId,
+      monthlyId: s.monthlyId,
+    });
+    authenticateAs(s.readOnlyId);
+
+    const result = await undoMonthlyCompletion({
+      spaceId: s.spaceId,
+      activityId: completed.activityId,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("INSUFFICIENT_ROLE");
+    }
+    const [row] = await testDb.select().from(monthly);
+    expect(row.nextDueOn).toBe("2030-07-15");
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("fails closed for a completion in another Space", async () => {
+    const s = await seedMonthly();
+    const otherMonthly = await seedMonthlyInOtherSpace(s.ownerId);
+    const completed = await completeMonthlyService(testDb, {
+      userId: s.ownerId,
+      spaceId: otherMonthly.spaceId,
+      monthlyId: otherMonthly.id,
+    });
+    authenticateAs(s.ownerId);
+
+    const result = await undoMonthlyCompletion({
+      spaceId: s.spaceId,
+      activityId: completed.activityId,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("MONTHLY_NOT_FOUND");
+    }
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("rejects an activity id that is not a uuid", async () => {
+    const s = await seedMonthly();
+    authenticateAs(s.ownerId);
+
+    const result = await undoMonthlyCompletion({
+      spaceId: s.spaceId,
+      activityId: "not-a-uuid",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("VALIDATION_ERROR");
+    }
     expect(getRevalidatePathMock()).not.toHaveBeenCalled();
   });
 });

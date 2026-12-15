@@ -6,6 +6,7 @@ import { optionalBodyString, titleString } from "@/lib/content-limits";
 import type { monthly } from "@/lib/db/schema";
 import {
   deleteMonthly as deleteMonthlyService,
+  undoMonthlyCompletion as undoMonthlyCompletionService,
   updateMonthly as updateMonthlyService,
 } from "@/lib/services/monthlies/monthlies";
 
@@ -44,10 +45,23 @@ const deleteMonthlyInputSchema = z
   })
   .strict();
 
+const undoMonthlyCompletionInputSchema = z
+  .object({
+    spaceId: z.uuid(),
+    activityId: z.uuid(),
+  })
+  .strict();
+
 export type UpdateMonthlyInput = z.input<typeof updateMonthlyInputSchema>;
 export type UpdateMonthlyResult = ActionResult<typeof monthly.$inferSelect>;
 export type DeleteMonthlyInput = z.input<typeof deleteMonthlyInputSchema>;
 export type DeleteMonthlyResult = ActionResult<typeof monthly.$inferSelect>;
+export type UndoMonthlyCompletionInput = z.input<
+  typeof undoMonthlyCompletionInputSchema
+>;
+export type UndoMonthlyCompletionResult = ActionResult<
+  typeof monthly.$inferSelect
+>;
 
 /**
  * Updates a Monthly's title, optional description, due day, or Assignee.
@@ -80,5 +94,20 @@ export const deleteMonthly = defineAction(
       userId,
       spaceId: parsed.spaceId,
       monthlyId: parsed.monthlyId,
+    }),
+);
+
+/**
+ * Undoes one Monthly completion from its Activity snapshot. Does not accept
+ * dates from the client. Read-only Members cannot undo; the domain service
+ * enforces that via requireMembership.
+ */
+export const undoMonthlyCompletion = defineAction(
+  undoMonthlyCompletionInputSchema,
+  async (parsed, { userId, db }) =>
+    undoMonthlyCompletionService(db, {
+      userId,
+      spaceId: parsed.spaceId,
+      activityId: parsed.activityId,
     }),
 );

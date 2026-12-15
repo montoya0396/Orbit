@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { requireMembership } from "@/lib/spaces/membership";
 import type { OrbitDb, OrbitExecutor } from "@/lib/db/client";
@@ -54,22 +54,31 @@ export interface RecordActivityInput {
 }
 
 /**
- * Inserts one Activity row on the caller's client. Does not check membership
- * and does not open a transaction; the caller already did both.
+ * Inserts one Activity row on the caller's client and returns its id.
+ * Does not check membership and does not open a transaction; the caller
+ * already did both.
  */
 export async function recordActivity(
   executor: OrbitExecutor,
   input: RecordActivityInput,
-): Promise<void> {
-  await executor.insert(activity).values({
-    spaceId: input.spaceId,
-    actorUserId: input.actorUserId,
-    entityType: input.entityType,
-    entityId: input.entityId,
-    action: input.action,
-    period: input.period ?? null,
-    details: input.details,
-  });
+): Promise<string> {
+  const [inserted] = await executor
+    .insert(activity)
+    .values({
+      spaceId: input.spaceId,
+      actorUserId: input.actorUserId,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      action: input.action,
+      period: input.period ?? null,
+      details: input.details,
+    })
+    .returning({ id: activity.id });
+
+  if (!inserted) {
+    throw new Error("Activity insert returned no row");
+  }
+  return inserted.id;
 }
 
 /** assigned when the only change is assigneeId; otherwise updated. */
@@ -165,9 +174,9 @@ export async function recordDeletedActivity(
 }
 
 /**
- * Records a completed Activity for a Task or Monthly. Optional `period` and
- * completion detail fields are for Monthlies. Does not check membership; the
- * caller holds the transaction.
+ * Records a completed Activity for a Task or Monthly and returns its id.
+ * Optional `period` and completion detail fields are for Monthlies. Does not
+ * check membership; the caller holds the transaction.
  */
 export async function recordCompletedActivity(
   executor: OrbitExecutor,
@@ -185,7 +194,7 @@ export async function recordCompletedActivity(
     previousLastCompletedAt?: string | null;
     previousLastCompletedBy?: string | null;
   },
-): Promise<void> {
+): Promise<string> {
   const details: ActivityDetails = { title: input.title };
   if (input.dueDayOfMonth !== undefined) {
     details.dueDayOfMonth = input.dueDayOfMonth;
@@ -201,7 +210,7 @@ export async function recordCompletedActivity(
     details.previousLastCompletedBy = input.previousLastCompletedBy;
   }
 
-  await recordActivity(executor, {
+  return recordActivity(executor, {
     spaceId: input.spaceId,
     actorUserId: input.actorUserId,
     entityType: input.entityType,
@@ -489,6 +498,8 @@ async function queryActivity(
     .where(
       and(
         eq(activity.spaceId, query.spaceId),
+        // Undone Monthly completions are not history of a finished period.
+        isNull(activity.undoneAt),
         query.entityType
           ? eq(activity.entityType, query.entityType)
           : undefined,
