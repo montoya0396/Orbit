@@ -360,7 +360,7 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 | Monthly | `monthly` |
 | Note | `note` |
 | Assignee | `task.assignee_id`, `monthly.assignee_id` |
-| Upcoming | Not a table — a read-only view over `monthly.next_due_on` and `task.due_on` |
+| Upcoming | Not a table - an aggregate view over `monthly.next_due_on` and `task.due_on` |
 | Reminder | `notification_preference` + `notification_log` |
 | Activity | `activity` (`entity_id` is not a foreign key; History is the Task or Monthly row label for that entity's rows) |
 | Morning brief | `morning_brief_preference` plus `morning_brief_send` |

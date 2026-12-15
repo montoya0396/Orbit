@@ -58,7 +58,7 @@ Environment variables are listed in [`.env.example`](../.env.example).
 - A user may create more Spaces. The creator is the Owner. Each new Space starts with Daily and Monthlies.
 - **Active Space**: one at a time. Upcoming, Daily, Monthlies, and custom Sections all show that Space.
 - Roles are Space-wide: **owner**, **editor**, or **read-only**. A Space has a single Owner.
-- **Read-only** can view and cannot complete, reopen, create, edit, or delete content, and cannot change membership.
+- **Read-only** can view and cannot complete, undo, reopen, create, edit, or delete content, and cannot change membership.
 - **Editor** can change content and custom Sections, including permanent delete after one confirmation. An Editor cannot change membership.
 - **Owner** can invite, change roles, remove Members, and, on a non-Personal Space, transfer ownership, rename, delete, or change settings.
 - Every Member, including Read-only, can update their own Reminder preference for that Space.
@@ -68,19 +68,19 @@ Environment variables are listed in [`.env.example`](../.env.example).
 
 ## 5. Content
 
-**Daily and Monthlies are separate domains.** Moving a row does not turn a Task into a Monthly or the reverse. The wrong kind is deleted and created again.
+**Daily and Monthlies are separate domains.** Moving, completing, or editing a row does not turn a Task into a Monthly or the reverse. The wrong kind is deleted and created again.
 
 | Concept | Rules |
 | ------- | ----- |
 | **Daily** | System Section. Tasks only. Cannot be renamed, deleted, or retyped. |
 | **Monthlies** | System Section. Monthlies only. Cannot be renamed, deleted, or retyped. |
-| **Task** | Lives in Daily or in a custom `tasks` or `mixed` Section. Optional one-shot due date: set, change, or clear. A past date stays valid. Completion keeps the date. No monthly recurrence. May move among Daily and custom task or mixed Sections. Completing a Task leaves it complete until someone reopens or deletes it. Completed Tasks are hidden until show-completed is on. |
-| **Monthly** | Lives only in Monthlies, in the `monthly` table. Due day of the month. Completing one finishes the current period and advances to the next month. A day that does not exist in a month clamps to that month's last day. Optional plain-text Description, stored as `body` and defaulting to `""`. The Description is shown in Monthlies only, not in Upcoming or Reminder emails. |
+| **Task** | Lives in Daily or in a custom `tasks` or `mixed` Section. Optional one-shot due date: set, change, or clear. A past date stays valid. Completion keeps the date. No monthly recurrence. May move among Daily and custom task or mixed Sections. Completing a Task leaves it complete until someone reopens or deletes it. The short undo toast can reopen it. Daily and custom Sections keep the checkbox; Upcoming uses Done. Show-completed can still reopen a Task, with no time limit. Completed Tasks are hidden until show-completed is on. |
+| **Monthly** | Lives only in Monthlies, in the `monthly` table. Due day of the month. Completing one finishes the current period and advances to the next month. Any Editor or Owner may undo that completion for 8 seconds from the same short toast, including a completion another Member just made, restoring the previous due date and the previous completion record, only when the Monthly has not moved on (its due date is still the one that completion just advanced to). A day that does not exist in a month clamps to that month's last day. Optional plain-text Description, stored as `body` and defaulting to `""`. The Description is shown in Monthlies only, not in Upcoming or Reminder emails. |
 | **Note** | Lives in a `notes` or `mixed` Section. Title and plain-text body. Many Notes per Section. No assignee, reminder, or completion. |
 | **Custom Section** | Kind is `tasks`, `notes`, or `mixed`. An Editor or Owner can create, rename, reorder, and delete them. System Sections stay above custom Sections and are not reordered with them. |
-| **Upcoming** | Read-only view of Monthlies by next due date and Tasks that have a due date, across Sections in the Active Space. Not a Section. Nothing is added into Upcoming. Overdue and Today are marked urgent. |
+| **Upcoming** | Aggregate view of Monthlies by next due date and Tasks that have a due date, across Sections in the Active Space. Not a Section. An Editor or Owner may complete a row (one-way Done). Any Member may jump to the row's source Section. A read-only Viewer does not get Done controls. A completed Task leaves Upcoming. A completed Monthly stays and shows its new due date. Nothing is added into Upcoming. The row has no edit, delete, move, or History. Title, due, and assignee stay on Daily, Monthlies, or the custom Section. Quick-add stays off. Compose stays hidden. Overdue and Today are marked urgent. |
 
-Quick-add targets the Section the user is in. Upcoming has no quick-add.
+Quick-add targets the Section the user is in. Upcoming has no quick-add, and Compose stays hidden. A complete writes immediately. The short undo toast can reverse that write. The toast dismisses after 8 seconds. The write is not delayed until the toast expires. Undo is not a general reopen of past periods and not a history browser.
 
 Task, Note, and Monthly titles are at most 200 characters. Note and Monthly bodies are at most 8000. Space and Section names are at most 80. Over-limit input is rejected.
 
@@ -88,7 +88,7 @@ Editor and Owner can permanently delete Tasks (including completed Tasks), Month
 
 ### Activity
 
-A mutation of a Task, Monthly, Note, or custom Section appends Activity in the same transaction as the change. Domain services write it; Server Actions and Route Handlers do not. Every Member can read it, including Read-only. Read-only Members still cannot mutate. A Monthly completion stores the period that was completed and the previous completion fields (`nextDueOn`, `lastCompletedAt`, `lastCompletedBy`). Activity is not a nav item. The Space-wide control is labeled Activity. A Task or Monthly row labels that entity's Activity as History.
+A mutation of a Task, Monthly, Note, or custom Section appends Activity in the same transaction as the change. Domain services write it; Server Actions and Route Handlers do not. Every Member can read it, including Read-only. Read-only Members still cannot mutate. A Monthly completion stores the period that was completed and the previous completion fields (`nextDueOn`, `lastCompletedAt`, `lastCompletedBy`) on the shipped `activity` table. The 8-second Monthly undo restores the previous due date and the previous completion record from that completion row and marks the row so it cannot be undone again. That restore is not a history browser of earlier periods. Activity is not a nav item. The Space-wide control is labeled Activity. A Task or Monthly row in Daily, Monthlies, or a custom Section labels that entity's Activity as History.
 
 There is no `source` column. Actions and REST are both the Member, so the service has no meaningful origin to store. There is no retention delete. Pagination bounds reads. A prune must keep Monthly `completed` rows, because those rows hold the period and the previous completion fields. Web reads are Server Actions. There is no Activity REST read route.
 

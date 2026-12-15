@@ -4,7 +4,7 @@ A household-first coordination app for day-to-day to-dos and recurring monthly o
 
 ## Product spine
 
-Household-first coordination: Daily Tasks vs Monthlies as separate domains, Space-level sharing/RBAC, Upcoming as a read-only view, email Reminders via Inngest + Resend. Dual API: `/api/v1` Route Handlers + web Server Actions over shared domain services. Full requirements: [`docs/spec.md`](./docs/spec.md).
+Household-first coordination: Daily Tasks vs Monthlies as separate domains, Space-level sharing/RBAC, Upcoming as an aggregate view, email Reminders via Inngest + Resend. Dual API: `/api/v1` Route Handlers + web Server Actions over shared domain services. Full requirements: [`docs/spec.md`](./docs/spec.md).
 
 ## Language
 
@@ -31,7 +31,7 @@ A pending offer to join a Space at a given role, addressed by email. Becomes a M
 _Avoid_: Pending member, guest, share link (email invites only, not link membership)
 
 **Owner** / **Editor** / **Read-only**:
-Space-level roles. All sections in a Space inherit the member's role. Read-only is view-only (no complete/reopen/create/edit/delete). Editor mutates content and custom Sections, including permanently deleting Tasks, Monthlies, and Notes after a one-step confirmation. Owner alone invites, changes roles, removes Members, and transfers ownership of a non-Personal Space. Invites, role changes, and removal still apply to a Personal Space. A Space has a single Owner at a time.
+Space-level roles. All sections in a Space inherit the member's role. Read-only is view-only (no complete/undo/reopen/create/edit/delete). Editor mutates content and custom Sections, including permanently deleting Tasks, Monthlies, and Notes after a one-step confirmation. Owner alone invites, changes roles, removes Members, and transfers ownership of a non-Personal Space. Invites, role changes, and removal still apply to a Personal Space. A Space has a single Owner at a time.
 
 **Viewer**:
 The Member currently viewing the Active Space. Each request resolves exactly one Viewer for that Space, carrying the Member's role and its derived capabilities: mutate content (editor or owner) and manage members (owner). A read-only Viewer sees every view with mutations disabled.
@@ -65,7 +65,7 @@ _Avoid_: Todo (as the entity name), Item, Card, Chore
 
 
 **Monthly**:
-A recurring monthly obligation that lives only in the Monthlies section. Completing one finishes the current period and advances it to the next month's due date; it is not a one-shot Task. Optional plain-text body, labeled Description in the UI (stored as an empty string when absent; shown only in Monthlies, not Upcoming or Reminder emails). Cannot be moved into Daily or custom Sections - that requires delete and recreate as a Task. If the due day does not exist in a month, it clamps to that month's last day.
+A recurring monthly obligation that lives only in the Monthlies section. Completing one finishes the current period and advances it to the next month's due date; it is not a one-shot Task. An Editor or Owner may undo that completion for a few seconds when the period has not moved on. Optional plain-text body, labeled Description in the UI (stored as an empty string when absent; shown only in Monthlies, not Upcoming or Reminder emails). Cannot be moved into Daily or custom Sections - that requires delete and recreate as a Task. If the due day does not exist in a month, it clamps to that month's last day.
 _Avoid_: Recurring task, monthly task (as the entity name), Bill
 
 **Note**:
@@ -74,7 +74,7 @@ _Avoid_: Document, page, memo, task-with-body, rich text / markdown (body is pla
 
 
 **Upcoming**:
-A read-only aggregate view of Monthlies (by next due) and Tasks with due dates across Sections in the Space currently being viewed. Not a Section; users do not add items "into" Upcoming.
+An aggregate view of Monthlies (by next due) and Tasks with due dates across Sections in the Space currently being viewed. Not a Section. An Editor or Owner may complete a row (one-way Done), and any Member may jump to its source Section. A read-only Viewer does not get Done controls. Quick-add stays off. Compose stays hidden. Title, due, and assignee stay on Daily, Monthlies, or custom Sections; users do not add items "into" Upcoming. The Upcoming row has no edit, delete, move, or History. Completing a Monthly advances the period; an Editor or Owner may undo that completion for 8 seconds, restoring the previous due date and the previous completion record, only when the Monthly has not moved on. Completing a Task may be undone from the same short toast via reopen. Daily keeps its checkbox; Upcoming uses Done. Undo is not a general reopen of past periods and not a history browser. Completing or editing never reclassifies a Task into a Monthly or the reverse.
 _Avoid_: Inbox, Agenda (as the entity name), Due view, Shared (not a nav surface; use Space switcher and share bar)
 
 
