@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+
+import { fontVariables } from "@/lib/fonts";
+
 import "./globals.css";
 
 export default function GlobalError({
@@ -15,8 +18,8 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en">
-      <body className="min-h-full font-sans antialiased">
+    <html lang="en" className={fontVariables}>
+      <body className="min-h-full font-serif antialiased">
         <main className="mx-auto flex min-h-screen w-full max-w-[720px] flex-col justify-center px-4 py-16 sm:px-6">
           <p className="mb-1 font-mono text-[0.7rem] uppercase tracking-[0.08em] text-accent">
             Orbit

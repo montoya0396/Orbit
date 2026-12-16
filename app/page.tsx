@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Manrope, Syne } from "next/font/google";
 import { redirect } from "next/navigation";
 
 import { LandingPage } from "@/components/landing/LandingPage";
@@ -17,20 +16,6 @@ import { getAppSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { resolveEntrySpace } from "@/lib/onboarding";
 import { spaceSectionPath } from "@/lib/spaces/paths";
-
-const syne = Syne({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-landing-syne",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-landing-manrope",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   referrer: "no-referrer",
@@ -51,7 +36,6 @@ export default async function HomePage({
 }) {
   const session = await getAppSession();
   const access = resolveAppAccess({ session });
-  const fontClass = `${syne.variable} ${manrope.variable}`;
   const params = await searchParams;
   const continuation = continuationFromSearchParams(params);
 
@@ -62,7 +46,6 @@ export default async function HomePage({
 
     return (
       <LandingPage
-        className={fontClass}
         signUpHref={withContinuation(SIGN_UP_PATH, continuation)}
         signInHref={withContinuation(SIGN_IN_PATH, continuation)}
       />
@@ -73,9 +56,6 @@ export default async function HomePage({
   if (continuation) redirect(continuation);
 
   return (
-    <LandingPage
-      className={fontClass}
-      enterHref={spaceSectionPath(spaceId, "upcoming")}
-    />
+    <LandingPage enterHref={spaceSectionPath(spaceId, "upcoming")} />
   );
 }
