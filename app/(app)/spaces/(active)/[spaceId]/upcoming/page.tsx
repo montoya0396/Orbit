@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 
 import {
+  dueUrgency,
+  type DueUrgency,
+} from "@/components/spaces/due-urgency";
+import {
   UpcomingRow,
   type UpcomingSourceSection,
 } from "@/components/spaces/UpcomingRow";
@@ -67,7 +71,7 @@ interface UpcomingEntry {
 interface DayGroup {
   label: string;
   entries: UpcomingEntry[];
-  urgent: boolean;
+  urgency: DueUrgency | null;
 }
 
 interface UpcomingGroupsProps {
@@ -129,12 +133,16 @@ async function UpcomingGroups({
     };
   });
 
-  const overdue = entries.filter((entry) => entry.date < todayIso);
-  const dueToday = entries.filter((entry) => entry.date === todayIso);
+  const overdue = entries.filter(
+    (entry) => dueUrgency(entry.date, todayIso) === "overdue",
+  );
+  const dueToday = entries.filter(
+    (entry) => dueUrgency(entry.date, todayIso) === "today",
+  );
 
   const futureByDate = new Map<string, UpcomingEntry[]>();
   for (const entry of entries) {
-    if (entry.date <= todayIso) continue;
+    if (dueUrgency(entry.date, todayIso) !== null) continue;
     const bucket = futureByDate.get(entry.date) ?? [];
     bucket.push(entry);
     futureByDate.set(entry.date, bucket);
@@ -142,15 +150,15 @@ async function UpcomingGroups({
 
   const groups: DayGroup[] = [
     ...(overdue.length > 0
-      ? [{ label: "Overdue", entries: overdue, urgent: true }]
+      ? [{ label: "Overdue", entries: overdue, urgency: "overdue" as const }]
       : []),
     ...(dueToday.length > 0
-      ? [{ label: "Today", entries: dueToday, urgent: true }]
+      ? [{ label: "Today", entries: dueToday, urgency: "today" as const }]
       : []),
     ...[...futureByDate.entries()].map(([date, groupEntries]) => ({
       label: futureLabel(date, today),
       entries: groupEntries,
-      urgent: false,
+      urgency: null,
     })),
   ];
 
@@ -178,9 +186,16 @@ async function UpcomingGroups({
             <div
               className={[
                 "px-4 py-2 font-mono text-[0.68rem] uppercase tracking-[0.06em]",
-                index > 0 ? "mt-1 border-t border-line" : "",
-                group.urgent ? "font-semibold text-accent" : "text-muted",
+                group.urgency
+                  ? [
+                      "urgency-group-label",
+                      index > 0 ? "urgency-top-rule" : "",
+                    ].join(" ")
+                  : ["text-muted", index > 0 ? "mt-1 border-t border-line" : ""].join(
+                      " ",
+                    ),
               ].join(" ")}
+              data-urgency={group.urgency ?? undefined}
             >
               {group.label}
             </div>
@@ -194,7 +209,7 @@ async function UpcomingGroups({
                 title={entry.title}
                 section={entry.section}
                 assigneeName={entry.assigneeName}
-                urgent={group.urgent}
+                urgency={group.urgency}
                 canMutate={canMutate}
               />
             ))}

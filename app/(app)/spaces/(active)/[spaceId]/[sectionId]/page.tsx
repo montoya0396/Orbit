@@ -6,6 +6,10 @@ import { CompletedTasksSection } from "@/components/spaces/CompletedTasksSection
 import { NoteRow } from "@/components/spaces/NoteRow";
 import { SectionPanelHeader } from "@/components/spaces/SectionPanelHeader";
 import { TaskRow } from "@/components/spaces/TaskRow";
+import {
+  calendarDateInTimeZone,
+  formatCalendarDate,
+} from "@/lib/calendar-date";
 import { getDb } from "@/lib/db/client";
 import { note, task } from "@/lib/db/schema";
 import { getActiveSpace } from "@/lib/spaces/active-space";
@@ -50,6 +54,7 @@ export default async function CustomSectionPage({
             spaceId={spaceId}
             sectionId={sectionId}
             sectionName={section.name}
+            timezone={viewer.space.timezone}
             canMutate={viewer.can.mutateContent}
           />
         ) : kind === "notes" ? (
@@ -64,6 +69,7 @@ export default async function CustomSectionPage({
             spaceId={spaceId}
             sectionId={sectionId}
             sectionName={section.name}
+            timezone={viewer.space.timezone}
             canMutate={viewer.can.mutateContent}
           />
         )}
@@ -107,6 +113,7 @@ interface SectionTasksProps {
   spaceId: string;
   sectionId: string;
   sectionName: string;
+  timezone: string;
   canMutate: boolean;
 }
 
@@ -119,9 +126,13 @@ async function SectionTasks({
   spaceId,
   sectionId,
   sectionName,
+  timezone,
   canMutate,
 }: SectionTasksProps) {
   const tasks = await fetchTasks(getDb(), { spaceId, sectionId });
+  const todayIso = formatCalendarDate(
+    calendarDateInTimeZone(new Date(), timezone),
+  );
 
   const openTasks = tasks.filter((row) => !row.completedAt);
   const completedTasks = tasks.filter((row) => row.completedAt);
@@ -150,6 +161,7 @@ async function SectionTasks({
                 taskId={task.id}
                 title={task.title}
                 dueOn={task.dueOn}
+                todayIso={todayIso}
                 assigneeId={task.assigneeId}
                 completed={false}
                 canMutate={canMutate}
@@ -163,6 +175,7 @@ async function SectionTasks({
         <CompletedTasksSection
           spaceId={spaceId}
           sectionId={sectionId}
+          todayIso={todayIso}
           tasks={completedTasks.map((task) => ({
             id: task.id,
             title: task.title,
@@ -230,6 +243,7 @@ interface SectionMixedProps {
   spaceId: string;
   sectionId: string;
   sectionName: string;
+  timezone: string;
   canMutate: boolean;
 }
 
@@ -247,12 +261,16 @@ async function SectionMixed({
   spaceId,
   sectionId,
   sectionName,
+  timezone,
   canMutate,
 }: SectionMixedProps) {
   const { tasks, notes } = await fetchMixedSectionContent(getDb(), {
     spaceId,
     sectionId,
   });
+  const todayIso = formatCalendarDate(
+    calendarDateInTimeZone(new Date(), timezone),
+  );
 
   const openTasks = tasks.filter((row) => !row.completedAt);
   const completedTasks = tasks.filter((row) => row.completedAt);
@@ -292,6 +310,7 @@ async function SectionMixed({
                   taskId={item.data.id}
                   title={item.data.title}
                   dueOn={item.data.dueOn}
+                  todayIso={todayIso}
                   assigneeId={item.data.assigneeId}
                   completed={false}
                   canMutate={canMutate}
@@ -315,6 +334,7 @@ async function SectionMixed({
         <CompletedTasksSection
           spaceId={spaceId}
           sectionId={sectionId}
+          todayIso={todayIso}
           tasks={completedTasks.map((task) => ({
             id: task.id,
             title: task.title,

@@ -15,6 +15,7 @@ import { AssigneePicker } from "./AssigneePicker";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DatePicker } from "./DatePicker";
+import { dueUrgency } from "./due-urgency";
 import { MoveTaskDialog, moveDestinations } from "./MoveTaskDialog";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
 import { useUndoToast } from "./UndoToast";
@@ -26,6 +27,8 @@ interface TaskRowProps {
   sectionId: string;
   title: string;
   dueOn: string | null;
+  /** Space-local today, YYYY-MM-DD; drives Overdue / Today heat. */
+  todayIso: string;
   assigneeId: string | null;
   completed: boolean;
   canMutate: boolean;
@@ -49,6 +52,7 @@ export function TaskRow({
   sectionId,
   title,
   dueOn,
+  todayIso,
   assigneeId,
   completed,
   canMutate,
@@ -171,6 +175,10 @@ export function TaskRow({
       ]
     : [historyItem];
 
+  // Open Tasks only: completed rows stay quiet even when the due day is past.
+  const urgency =
+    !shownCompleted && dueOn ? dueUrgency(dueOn, todayIso) : null;
+
   return (
     <div
       className={[
@@ -179,8 +187,11 @@ export function TaskRow({
         shownCompleted ? "text-muted" : "",
         isEditing
           ? "bg-[color-mix(in_srgb,var(--bg)_35%,var(--panel))]"
-          : "",
+          : urgency
+            ? "urgency-row"
+            : "",
       ].join(" ")}
+      data-urgency={!isEditing ? (urgency ?? undefined) : undefined}
     >
       <div className="flex items-center gap-3">
         {canMutate ? (
@@ -219,7 +230,12 @@ export function TaskRow({
         </span>
         {displayAssignee ? <AssigneeName name={displayAssignee} /> : null}
         {dueOn ? (
-          <span className="font-mono text-[0.72rem] uppercase tracking-[0.05em] text-muted">
+          <span
+            className={[
+              "font-mono text-[0.72rem] uppercase tracking-[0.05em]",
+              urgency ? "urgency-date" : "text-muted",
+            ].join(" ")}
+          >
             {formatShortCalendarDate(dueOn)}
           </span>
         ) : null}

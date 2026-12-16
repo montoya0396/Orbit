@@ -7,6 +7,7 @@
   --line: #e7e0d4;
   --panel: #fffdf9;
   --accent: #c2410c;
+  --overdue: #9f1239;
   --teal: #0f766e;
   --blue: #1d4ed8;
   --sidebar: #f3ece0;
@@ -40,6 +41,7 @@
   --color-line: var(--line);
   --color-panel: var(--panel);
   --color-accent: var(--accent);
+  --color-overdue: var(--overdue);
   --color-teal: var(--teal);
   --color-blue: var(--blue);
   --color-sidebar: var(--sidebar);
@@ -93,6 +95,62 @@ body {
 .auth-burner :focus-visible {
   outline-color: var(--auth-copper-hot);
   outline-offset: 3px;
+}
+
+/*
+ * Due urgency (Prototype 6 · rail + heat).
+ * Set data-urgency="overdue" | "today" on a surface class below. Overdue and
+ * Today share one recipe; only the token knobs differ.
+ */
+[data-urgency="overdue"] {
+  --urgency: var(--overdue);
+  --urgency-text: var(--overdue);
+  --urgency-rail: 3px;
+  --urgency-rail-color: var(--overdue);
+  --urgency-label-wash: 16%;
+  --urgency-row-wash: 5%;
+  --urgency-label-rule: color-mix(in srgb, var(--overdue) 22%, var(--line));
+}
+
+[data-urgency="today"] {
+  --urgency: var(--accent);
+  --urgency-text: var(--accent);
+  --urgency-rail: 2px;
+  --urgency-rail-color: color-mix(in srgb, var(--accent) 70%, white);
+  --urgency-label-wash: 10%;
+  --urgency-row-wash: 3.5%;
+  --urgency-label-rule: color-mix(in srgb, var(--accent) 18%, var(--line));
+}
+
+.urgency-group-label[data-urgency] {
+  font-weight: 700;
+  color: var(--urgency-text);
+  background: color-mix(
+    in srgb,
+    var(--urgency) var(--urgency-label-wash),
+    var(--panel)
+  );
+  box-shadow: inset var(--urgency-rail) 0 0 var(--urgency-rail-color);
+}
+
+.urgency-group-label[data-urgency].urgency-top-rule {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--urgency-label-rule);
+}
+
+/* Upcoming, Monthlies, and Task checklist rows share one heat treatment. */
+.urgency-row[data-urgency] {
+  background: color-mix(
+    in srgb,
+    var(--urgency) var(--urgency-row-wash),
+    var(--panel)
+  );
+  box-shadow: inset var(--urgency-rail) 0 0 var(--urgency-rail-color);
+}
+
+.urgency-row[data-urgency] .urgency-date {
+  font-weight: 600;
+  color: var(--urgency-text);
 }
 
 /* Undo toast · accent drain along the bottom edge */
