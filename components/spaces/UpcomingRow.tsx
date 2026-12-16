@@ -8,6 +8,7 @@ import { formatShortCalendarDate } from "@/lib/calendar-date";
 import type { SectionKind } from "@/lib/db/schema";
 import { customSectionPath, spaceSectionPath } from "@/lib/spaces/paths";
 
+import { type DueUrgency } from "./due-urgency";
 import { useUndoToast } from "./UndoToast";
 
 /** Section fields already loaded by getActiveSpace, used only for Jump. */
@@ -28,8 +29,8 @@ interface UpcomingRowProps {
   title: string;
   section: UpcomingSourceSection;
   assigneeName: string | null;
-  /** Overdue and Today use the accent date color. */
-  urgent: boolean;
+  /** Overdue / Today heat rail; null for future day groups. */
+  urgency: DueUrgency | null;
   canMutate: boolean;
 }
 
@@ -87,7 +88,7 @@ export function UpcomingRow({
   title,
   section,
   assigneeName,
-  urgent,
+  urgency,
   canMutate,
 }: UpcomingRowProps) {
   const { showUndoToast } = useUndoToast();
@@ -162,13 +163,15 @@ export function UpcomingRow({
     <div
       className={[
         "flex items-start gap-3 border-t border-line px-4 py-3 first:border-t-0",
+        urgency ? "urgency-row" : "",
         pending ? "opacity-60" : "",
       ].join(" ")}
+      data-urgency={urgency ?? undefined}
     >
       <span
         className={[
           "w-16 shrink-0 pt-0.5 text-right font-mono text-[0.72rem] uppercase tracking-wider",
-          urgent ? "text-accent" : "text-muted",
+          urgency ? "urgency-date" : "text-muted",
         ].join(" ")}
       >
         {formatShortCalendarDate(date)}

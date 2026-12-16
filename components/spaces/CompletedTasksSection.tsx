@@ -14,6 +14,8 @@ interface CompletedTask {
 interface CompletedTasksSectionProps {
   spaceId: string;
   sectionId: string;
+  /** Space-local today; forwarded so TaskRow's prop contract stays uniform. */
+  todayIso: string;
   tasks: CompletedTask[];
   canMutate: boolean;
 }
@@ -26,6 +28,7 @@ interface CompletedTasksSectionProps {
 export function CompletedTasksSection({
   spaceId,
   sectionId,
+  todayIso,
   tasks,
   canMutate,
 }: CompletedTasksSectionProps) {
@@ -51,6 +54,7 @@ export function CompletedTasksSection({
               taskId={task.id}
               title={task.title}
               dueOn={task.dueOn}
+              todayIso={todayIso}
               assigneeId={task.assigneeId}
               completed={true}
               canMutate={canMutate}

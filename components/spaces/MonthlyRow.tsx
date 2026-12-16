@@ -14,6 +14,7 @@ import { AssigneeName } from "./AssigneeName";
 import { AssigneePicker } from "./AssigneePicker";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { dueUrgency } from "./due-urgency";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
 import { useUndoToast } from "./UndoToast";
 
@@ -27,6 +28,8 @@ interface MonthlyRowProps {
   dueDayOfMonth: number;
   /** Next due calendar day, YYYY-MM-DD in the Space timezone. */
   nextDueOn: string;
+  /** Space-local today, YYYY-MM-DD; drives Overdue / Today heat. */
+  todayIso: string;
   assigneeId: string | null;
   canMutate: boolean;
 }
@@ -50,6 +53,7 @@ export function MonthlyRow({
   body,
   dueDayOfMonth,
   nextDueOn,
+  todayIso,
   assigneeId,
   canMutate,
 }: MonthlyRowProps) {
@@ -183,6 +187,7 @@ export function MonthlyRow({
     : [historyItem];
 
   const done = flashDone;
+  const urgency = dueUrgency(dueOn, todayIso);
 
   return (
     <div
@@ -191,8 +196,11 @@ export function MonthlyRow({
         pending && !isEditing ? "opacity-60" : "",
         isEditing
           ? "bg-[color-mix(in_srgb,var(--bg)_35%,var(--panel))]"
-          : "",
+          : urgency
+            ? "urgency-row"
+            : "",
       ].join(" ")}
+      data-urgency={!isEditing ? (urgency ?? undefined) : undefined}
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -209,7 +217,7 @@ export function MonthlyRow({
         <span
           className={[
             "inline-flex shrink-0 items-center font-mono text-[0.72rem] uppercase leading-none tracking-[0.05em]",
-            done ? "text-teal" : "text-muted",
+            done ? "text-teal" : urgency ? "urgency-date" : "text-muted",
           ].join(" ")}
         >
           due {formatShortCalendarDate(dueOn)}

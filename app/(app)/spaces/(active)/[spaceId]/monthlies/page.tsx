@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 
 import { ComposeBar } from "@/components/spaces/ComposeBar";
 import { MonthlyRow } from "@/components/spaces/MonthlyRow";
+import {
+  calendarDateInTimeZone,
+  formatCalendarDate,
+} from "@/lib/calendar-date";
 import { getDb } from "@/lib/db/client";
 import { getActiveSpace } from "@/lib/spaces/active-space";
 import { resolveSpaceContext } from "@/lib/spaces/params";
@@ -36,6 +40,7 @@ export default async function MonthliesPage({ params }: MonthliesPageProps) {
       <Suspense fallback={<MonthliesLoading />}>
         <MonthliesList
           spaceId={spaceId}
+          timezone={viewer.space.timezone}
           canMutate={viewer.can.mutateContent}
         />
         {viewer.can.mutateContent ? (
@@ -55,12 +60,20 @@ export default async function MonthliesPage({ params }: MonthliesPageProps) {
 
 interface MonthliesListProps {
   spaceId: string;
+  timezone: string;
   canMutate: boolean;
 }
 
 /** The "N tracked" counter plus rows; data-dependent, so it lives here. */
-async function MonthliesList({ spaceId, canMutate }: MonthliesListProps) {
+async function MonthliesList({
+  spaceId,
+  timezone,
+  canMutate,
+}: MonthliesListProps) {
   const monthlies = await fetchMonthlies(getDb(), spaceId);
+  const todayIso = formatCalendarDate(
+    calendarDateInTimeZone(new Date(), timezone),
+  );
 
   return (
     <div className="overflow-hidden rounded border border-line bg-panel">
@@ -82,6 +95,7 @@ async function MonthliesList({ spaceId, canMutate }: MonthliesListProps) {
               body={monthly.body}
               dueDayOfMonth={monthly.dueDayOfMonth}
               nextDueOn={monthly.nextDueOn}
+              todayIso={todayIso}
               assigneeId={monthly.assigneeId}
               canMutate={canMutate}
             />

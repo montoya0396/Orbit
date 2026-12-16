@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { ComposeBar } from "@/components/spaces/ComposeBar";
 import { CompletedTasksSection } from "@/components/spaces/CompletedTasksSection";
 import { TaskRow } from "@/components/spaces/TaskRow";
+import {
+  calendarDateInTimeZone,
+  formatCalendarDate,
+} from "@/lib/calendar-date";
 import { getDb } from "@/lib/db/client";
 import { getActiveSpace } from "@/lib/spaces/active-space";
 import { resolveSpaceContext } from "@/lib/spaces/params";
@@ -36,6 +40,7 @@ export default async function DailyPage({ params }: DailyPageProps) {
         <DailyTasks
           spaceId={spaceId}
           sectionId={daily.id}
+          timezone={viewer.space.timezone}
           canMutate={viewer.can.mutateContent}
         />
         {viewer.can.mutateContent ? (
@@ -55,6 +60,7 @@ export default async function DailyPage({ params }: DailyPageProps) {
 interface DailyTasksProps {
   spaceId: string;
   sectionId: string;
+  timezone: string;
   canMutate: boolean;
 }
 
@@ -67,9 +73,13 @@ interface DailyTasksProps {
 async function DailyTasks({
   spaceId,
   sectionId,
+  timezone,
   canMutate,
 }: DailyTasksProps) {
   const tasks = await fetchTasks(getDb(), { spaceId, sectionId });
+  const todayIso = formatCalendarDate(
+    calendarDateInTimeZone(new Date(), timezone),
+  );
 
   const openTasks = tasks.filter((row) => !row.completedAt);
   const completedTasks = tasks.filter((row) => row.completedAt);
@@ -94,6 +104,7 @@ async function DailyTasks({
                 taskId={task.id}
                 title={task.title}
                 dueOn={task.dueOn}
+                todayIso={todayIso}
                 assigneeId={task.assigneeId}
                 completed={false}
                 canMutate={canMutate}
@@ -107,6 +118,7 @@ async function DailyTasks({
         <CompletedTasksSection
           spaceId={spaceId}
           sectionId={sectionId}
+          todayIso={todayIso}
           tasks={completedTasks.map((task) => ({
             id: task.id,
             title: task.title,
