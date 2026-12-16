@@ -1,10 +1,13 @@
 import { Suspense } from "react";
 
 import {
+  UpcomingRow,
+  type UpcomingSourceSection,
+} from "@/components/spaces/UpcomingRow";
+import {
   calendarDateInTimeZone,
   daysBetween,
   formatCalendarDate,
-  formatShortCalendarDate,
 } from "@/lib/calendar-date";
 import { getDb } from "@/lib/db/client";
 import type { section } from "@/lib/db/schema";
@@ -23,9 +26,11 @@ interface UpcomingPageProps {
 }
 
 /**
- * The read-only Upcoming timeline: Monthlies by next due plus dated, open
- * Tasks across all Sections of the Active Space. Days are resolved in the
- * Space timezone; there is no compose because Upcoming is not a Section.
+ * Upcoming timeline: Monthlies by next due plus dated, open Tasks across
+ * all Sections of the Active Space. Days are resolved in the Space timezone.
+ * There is no compose because Upcoming is not a Section. Day groups stay
+ * here; each row is a client component so Done and Jump do not pull edit,
+ * delete, move, or History onto this view.
  *
  * The whole panel streams in behind Suspense; the route's loading.tsx does
  * double duty as the fallback so there is one skeleton per route.
@@ -41,6 +46,7 @@ export default async function UpcomingPage({ params }: UpcomingPageProps) {
         timezone={viewer.space.timezone}
         sections={sections}
         members={members}
+        canMutate={viewer.can.mutateContent}
       />
     </Suspense>
   );
@@ -48,11 +54,13 @@ export default async function UpcomingPage({ params }: UpcomingPageProps) {
 
 interface UpcomingEntry {
   key: string;
+  entityId: string;
+  kind: "task" | "monthly";
   title: string;
   /** Due calendar day, YYYY-MM-DD in the Space timezone. */
   date: string;
-  kindLabel: "Monthly" | "Task";
-  sectionName: string | null;
+  /** Section list fields the row uses to choose its Jump target. */
+  section: UpcomingSourceSection;
   assigneeName: string | null;
 }
 
@@ -67,6 +75,7 @@ interface UpcomingGroupsProps {
   timezone: string;
   sections: (typeof section.$inferSelect)[];
   members: SpaceMemberPreview[];
+  canMutate: boolean;
 }
 
 /** "In 4 days · Fri Aug 1" for future days, computed against Space today. */
@@ -95,22 +104,30 @@ async function UpcomingGroups({
   timezone,
   sections,
   members,
+  canMutate,
 }: UpcomingGroupsProps) {
   const timeline = await fetchUpcomingTimeline(getDb(), spaceId);
-  const sectionNames = new Map(sections.map((s) => [s.id, s.name]));
   const today = calendarDateInTimeZone(new Date(), timezone);
   const todayIso = formatCalendarDate(today);
 
-  // Section names and Assignees come from layout data in memory - no JOIN in the UNION.
-  const entries: UpcomingEntry[] = timeline.map((row) => ({
-    key: `${row.kind}-${row.id}`,
-    title: row.title,
-    date: row.date,
-    kindLabel: row.kind === "monthly" ? ("Monthly" as const) : ("Task" as const),
-    sectionName:
-      row.kind === "task" ? (sectionNames.get(row.sectionId) ?? null) : null,
-    assigneeName: assigneeLabel(row.assigneeId, members),
-  }));
+  // Section fields and Assignees come from layout data in memory - no JOIN in the UNION.
+  const entries: UpcomingEntry[] = timeline.map((row) => {
+    const source = sections.find((item) => item.id === row.sectionId);
+    return {
+      key: `${row.kind}-${row.id}`,
+      entityId: row.id,
+      kind: row.kind,
+      title: row.title,
+      date: row.date,
+      section: {
+        id: row.sectionId,
+        name: source?.name ?? null,
+        kind: source?.kind ?? null,
+        isSystem: source?.isSystem ?? false,
+      },
+      assigneeName: assigneeLabel(row.assigneeId, members),
+    };
+  });
 
   const overdue = entries.filter((entry) => entry.date < todayIso);
   const dueToday = entries.filter((entry) => entry.date === todayIso);
@@ -168,39 +185,18 @@ async function UpcomingGroups({
               {group.label}
             </div>
             {group.entries.map((entry) => (
-              <div
+              <UpcomingRow
                 key={entry.key}
-                className="flex items-start gap-3 border-t border-line px-4 py-3 first:border-t-0"
-              >
-                <span
-                  className={[
-                    "w-16 shrink-0 pt-0.5 text-right font-mono text-[0.72rem] uppercase tracking-wider",
-                    group.urgent ? "text-accent" : "text-muted",
-                  ].join(" ")}
-                >
-                  {formatShortCalendarDate(entry.date)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[0.95rem] font-medium text-ink">
-                    {entry.title}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
-                    <span className="truncate font-mono text-[0.68rem] uppercase tracking-wider text-muted">
-                      {[entry.kindLabel, entry.sectionName]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    {entry.assigneeName ? (
-                      <span className="min-w-0 truncate text-[0.75rem] text-muted">
-                        <span aria-hidden className="mr-1.5">
-                          ·
-                        </span>
-                        {entry.assigneeName}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+                spaceId={spaceId}
+                entityId={entry.entityId}
+                kind={entry.kind}
+                date={entry.date}
+                title={entry.title}
+                section={entry.section}
+                assigneeName={entry.assigneeName}
+                urgent={group.urgent}
+                canMutate={canMutate}
+              />
             ))}
           </section>
         ))}

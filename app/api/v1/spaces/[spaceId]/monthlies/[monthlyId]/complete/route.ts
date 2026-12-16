@@ -23,7 +23,7 @@ export async function POST(
       monthlyId: params.monthlyId,
     });
 
-    return Response.json(completed);
+    return Response.json(completed.monthly);
   } catch (error) {
     return apiErrorResponse(error);
   }

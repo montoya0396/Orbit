@@ -4,7 +4,12 @@ import "../../setup/action-mocks";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { deleteTask, moveTask, updateTask } from "@/lib/actions/tasks/tasks";
+import {
+  deleteTask,
+  moveTask,
+  reopenTask,
+  updateTask,
+} from "@/lib/actions/tasks/tasks";
 import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
 import { section, spaceMember, task } from "@/lib/db/schema";
@@ -84,6 +89,15 @@ async function seedTaskInOtherSpace(ownerId: string) {
     })
     .returning();
   return created;
+}
+
+const REOPENED_FROM = new Date("2026-08-01T15:00:00.000Z");
+
+async function markTaskCompleted(s: SeededTask) {
+  await testDb
+    .update(task)
+    .set({ completedAt: REOPENED_FROM, completedBy: s.editorId })
+    .where(eq(task.id, s.taskId));
 }
 
 describe("updateTask action", () => {
@@ -688,6 +702,166 @@ describe("moveTask action", () => {
       expect(result.error.code).toBe("VALIDATION_ERROR");
     }
     await expectTaskUnchanged(s);
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+});
+
+describe("reopenTask action", () => {
+  beforeAll(async () => {
+    setTestDatabase(testDb);
+    await migrateTestDb();
+  });
+
+  beforeEach(async () => {
+    await truncateAll();
+    getRequireVerifiedSessionMock().mockReset();
+    getRevalidatePathMock().mockReset();
+  });
+
+  it("reopens a completed Task and revalidates the Space layout", async () => {
+    const s = await seedTask();
+    await markTaskCompleted(s);
+    authenticateAs(s.editorId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: s.taskId,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("Expected the reopen to succeed");
+    expect(result.data.id).toBe(s.taskId);
+    expect(result.data.title).toBe("Original title");
+    expect(result.data.completedAt).toBeNull();
+    expect(result.data.completedBy).toBeNull();
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt).toBeNull();
+    expect(row.completedBy).toBeNull();
+    expect(getRevalidatePathMock()).toHaveBeenCalledTimes(1);
+    expect(getRevalidatePathMock()).toHaveBeenCalledWith(
+      spaceLayoutPath(s.spaceId),
+      "layout",
+    );
+  });
+
+  it("leaves an open Task open instead of completing it", async () => {
+    const s = await seedTask();
+    authenticateAs(s.editorId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: s.taskId,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("Expected the reopen to succeed");
+    expect(result.data.completedAt).toBeNull();
+    expect(result.data.completedBy).toBeNull();
+    expect(result.data.dueOn).toBe("2026-08-12");
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt).toBeNull();
+    expect(row.title).toBe("Original title");
+    expect(getRevalidatePathMock()).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects unknown task ids with TASK_NOT_FOUND", async () => {
+    const s = await seedTask();
+    await markTaskCompleted(s);
+    authenticateAs(s.ownerId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: crypto.randomUUID(),
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("TASK_NOT_FOUND");
+    }
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt?.toISOString()).toBe(REOPENED_FROM.toISOString());
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("blocks read-only Members from reopening Tasks", async () => {
+    const s = await seedTask();
+    await markTaskCompleted(s);
+    authenticateAs(s.readOnlyId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: s.taskId,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("INSUFFICIENT_ROLE");
+    }
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt?.toISOString()).toBe(REOPENED_FROM.toISOString());
+    expect(row.completedBy).toBe(s.editorId);
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("blocks users who are not Members of the Space", async () => {
+    const s = await seedTask();
+    await markTaskCompleted(s);
+    authenticateAs(s.outsiderId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: s.taskId,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("NOT_MEMBER");
+    }
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt?.toISOString()).toBe(REOPENED_FROM.toISOString());
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("rejects a Task that does not belong to the given Space", async () => {
+    const s = await seedTask();
+    await markTaskCompleted(s);
+    const otherTask = await seedTaskInOtherSpace(s.ownerId);
+    authenticateAs(s.ownerId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: otherTask.id,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("TASK_NOT_FOUND");
+    }
+    const [home] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(home.completedAt?.toISOString()).toBe(REOPENED_FROM.toISOString());
+    const [other] = await testDb
+      .select()
+      .from(task)
+      .where(eq(task.id, otherTask.id));
+    expect(other.completedAt).toBeNull();
+    expect(getRevalidatePathMock()).not.toHaveBeenCalled();
+  });
+
+  it("rejects a task id that is not a uuid", async () => {
+    const s = await seedTask();
+    authenticateAs(s.editorId);
+
+    const result = await reopenTask({
+      spaceId: s.spaceId,
+      taskId: "not-a-uuid",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("VALIDATION_ERROR");
+    }
+    const [row] = await testDb.select().from(task).where(eq(task.id, s.taskId));
+    expect(row.completedAt).toBeNull();
     expect(getRevalidatePathMock()).not.toHaveBeenCalled();
   });
 });

@@ -285,7 +285,15 @@ test.describe("Active Space", () => {
     await expect(page.getByText(title)).toBeVisible();
 
     await page.getByRole("checkbox", { name: `Complete ${title}` }).click();
-    await expect(page.getByText(title)).toBeHidden();
+    // Open list hides the row; the undo toast still shows the title.
+    await expect(
+      page.getByRole("checkbox", { name: `Complete ${title}` }),
+    ).toBeHidden();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Undo window" })
+      .getByRole("button", { name: "Dismiss", exact: true })
+      .click();
 
     await page.getByRole("button", { name: /Show completed/ }).click();
     await expect(page.getByText(title)).toBeVisible();
@@ -531,8 +539,17 @@ test.describe("Active Space", () => {
     await page.goto(`/spaces/${personalSpaceId}/daily`);
     await cancelThenConfirmDelete(page, openTitle, "Delete Task");
 
-    await page.getByRole("checkbox", { name: `Complete ${completedTitle}` }).click();
-    await expect(page.getByText(completedTitle, { exact: true })).toBeHidden();
+    await page
+      .getByRole("checkbox", { name: `Complete ${completedTitle}` })
+      .click();
+    await expect(
+      page.getByRole("checkbox", { name: `Complete ${completedTitle}` }),
+    ).toBeHidden();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Undo window" })
+      .getByRole("button", { name: "Dismiss", exact: true })
+      .click();
     await page.getByRole("button", { name: /Show completed/ }).click();
     await expect(page.getByText(completedTitle, { exact: true })).toBeVisible();
     await cancelThenConfirmDelete(page, completedTitle, "Delete Task");

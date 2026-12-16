@@ -40,7 +40,7 @@ flowchart TB
 
   subgraph ACTIVITY["Activity"]
     direction TB
-    ACT["activity<br/><i>append-only · entity_id is not an FK</i>"]
+    ACT["activity<br/><i>details insert-only · undone_at marks undo · entity_id is not an FK</i>"]
   end
 
   subgraph BRIEF["Morning brief"]
@@ -256,6 +256,7 @@ erDiagram
     activity_action action "created | updated | completed | reopened | moved | assigned | deleted"
     date period "set only for Monthly completion"
     jsonb details "insert-only snapshot, default {}"
+    timestamptz undone_at "null until Monthly undo; the undo mark"
   }
 
   morning_brief_preference {
@@ -345,7 +346,7 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 | `user` | Cascades to sessions, accounts, memberships, notification preferences, `morning_brief_preference`, and `morning_brief_send`; **nulls** assignee / creator / completer columns, `space.created_by`, and `activity.actor_user_id`, so content and Activity survive |
 | Task, Monthly, Note, or Section | Does not delete Activity. `activity.entity_id` is not a foreign key |
 
-`notification_log.entity_id` is intentionally not a foreign key: the send record outlives the Task or Monthly it was about. `activity.entity_id` is the same kind of reference for a Task, Monthly, Note, or Section. `activity.period` is a date and is set only for Monthly completion (the due date just finished).
+`notification_log.entity_id` is intentionally not a foreign key: the send record outlives the Task or Monthly it was about. `activity.entity_id` is the same kind of reference for a Task, Monthly, Note, or Section. `activity.period` is a date and is set only for Monthly completion (the due date just finished). `activity.details` stays insert-only. `activity.undone_at` is the undo mark: null until Monthly undo sets it in the same transaction as the restore. Undoing does not delete the Activity row. Activity reads omit rows where `undone_at` is set.
 
 ## Vocabulary to table
 
@@ -360,7 +361,7 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 | Monthly | `monthly` |
 | Note | `note` |
 | Assignee | `task.assignee_id`, `monthly.assignee_id` |
-| Upcoming | Not a table — a read-only view over `monthly.next_due_on` and `task.due_on` |
+| Upcoming | Not a table - an aggregate view over `monthly.next_due_on` and `task.due_on` |
 | Reminder | `notification_preference` + `notification_log` |
 | Activity | `activity` (`entity_id` is not a foreign key; History is the Task or Monthly row label for that entity's rows) |
 | Morning brief | `morning_brief_preference` plus `morning_brief_send` |

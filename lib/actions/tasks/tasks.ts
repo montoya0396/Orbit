@@ -7,6 +7,7 @@ import type { task } from "@/lib/db/schema";
 import {
   deleteTask as deleteTaskService,
   moveTask as moveTaskService,
+  reopenTask as reopenTaskService,
   updateTask as updateTaskService,
 } from "@/lib/services/tasks/tasks";
 
@@ -45,12 +46,21 @@ const moveTaskInputSchema = z
   })
   .strict();
 
+const reopenTaskInputSchema = z
+  .object({
+    spaceId: z.uuid(),
+    taskId: z.uuid(),
+  })
+  .strict();
+
 export type UpdateTaskInput = z.input<typeof updateTaskInputSchema>;
 export type UpdateTaskResult = ActionResult<typeof task.$inferSelect>;
 export type DeleteTaskInput = z.input<typeof deleteTaskInputSchema>;
 export type DeleteTaskResult = ActionResult<typeof task.$inferSelect>;
 export type MoveTaskInput = z.input<typeof moveTaskInputSchema>;
 export type MoveTaskResult = ActionResult<typeof task.$inferSelect>;
+export type ReopenTaskInput = z.input<typeof reopenTaskInputSchema>;
+export type ReopenTaskResult = ActionResult<typeof task.$inferSelect>;
 
 /**
  * Updates a Task's title, optional due date, or Assignee. Read-only Members
@@ -98,5 +108,20 @@ export const moveTask = defineAction(
       spaceId: parsed.spaceId,
       taskId: parsed.taskId,
       targetSectionId: parsed.targetSectionId,
+    }),
+);
+
+/**
+ * Reopens a completed Task. Explicit so Undo cannot re-complete by toggling.
+ * Read-only Members cannot reopen; the domain service enforces that via
+ * requireMembership.
+ */
+export const reopenTask = defineAction(
+  reopenTaskInputSchema,
+  async (parsed, { userId, db }) =>
+    reopenTaskService(db, {
+      userId,
+      spaceId: parsed.spaceId,
+      taskId: parsed.taskId,
     }),
 );

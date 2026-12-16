@@ -69,6 +69,7 @@ import {
   deleteMonthly,
   getMonthly,
   listMonthlies,
+  undoMonthlyCompletion,
   updateMonthly,
 } from "@/lib/services/monthlies/monthlies";
 import {
@@ -309,6 +310,16 @@ const MEMBERSHIP_GATED_MUTATIONS: GatedEntrypoint[] = [
         userId: "user-1",
         spaceId: randomUUID(),
         monthlyId: randomUUID(),
+      }),
+  },
+  {
+    name: "undoMonthlyCompletion",
+    minimumRole: "editor",
+    invoke: () =>
+      undoMonthlyCompletion(testDb, {
+        userId: "user-1",
+        spaceId: randomUUID(),
+        activityId: randomUUID(),
       }),
   },
   {

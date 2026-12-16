@@ -17,6 +17,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { DatePicker } from "./DatePicker";
 import { MoveTaskDialog, moveDestinations } from "./MoveTaskDialog";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
+import { useUndoToast } from "./UndoToast";
 
 interface TaskRowProps {
   spaceId: string;
@@ -34,7 +35,8 @@ interface TaskRowProps {
  * One checklist row; the checkbox toggles completion in place. The row owns
  * its completed state: it flips instantly on click and reconciles against
  * the action's returned entity, so settling never waits for a re-render.
- * Editors open Edit / Move / History / Delete from the overflow menu. Read-only
+ * Completing raises the undo toast; reopening does not. Editors open Edit /
+ * Move / History / Delete from the overflow menu. Read-only
  * Members get History only. History loads in its own dialog and does not use
  * this row's save transition. Edit is a form under the still-visible item;
  * Escape cancels. Move opens a Section picker (hidden when no other Section
@@ -54,10 +56,12 @@ export function TaskRow({
   const titleId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const { members, sections } = useActiveSpace();
+  const { showUndoToast } = useUndoToast();
   const canMove = moveDestinations(sections, sectionId).length > 0;
   const [pending, startTransition] = useTransition();
   const [saveFailed, setSaveFailed] = useState(false);
   const [shownCompleted, setShownCompleted] = useState(completed);
+  const [prevCompleted, setPrevCompleted] = useState(completed);
   const [isEditing, setIsEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [viewingHistory, setViewingHistory] = useState(false);
@@ -70,15 +74,22 @@ export function TaskRow({
   const [editError, setEditError] = useState<string | null>(null);
   const displayAssignee = assigneeLabel(assigneeId, members);
 
+  // Server refresh (undo, revalidation) changes completed. Adopt it during
+  // render so an optimistic checkbox is not wiped until the prop moves.
+  if (completed !== prevCompleted) {
+    setPrevCompleted(completed);
+    setShownCompleted(completed);
+  }
+
   useEffect(() => {
     if (isEditing) titleRef.current?.focus();
   }, [isEditing]);
 
   function toggle() {
     if (pending) return;
-    const optimistic = !shownCompleted;
+    const completing = !shownCompleted;
     setSaveFailed(false);
-    setShownCompleted(optimistic);
+    setShownCompleted(completing);
     startTransition(async () => {
       const result = await toggleComplete({
         spaceId,
@@ -87,10 +98,14 @@ export function TaskRow({
       });
       if (result.ok) {
         if (result.data.entity === "task") {
-          setShownCompleted(result.data.task.completedAt !== null);
+          const completedNow = result.data.task.completedAt !== null;
+          setShownCompleted(completedNow);
+          if (completing && completedNow) {
+            showUndoToast({ kind: "task", taskId, title });
+          }
         }
       } else {
-        setShownCompleted(!optimistic);
+        setShownCompleted(!completing);
         setSaveFailed(true);
       }
     });

@@ -163,6 +163,7 @@ describe("toggleComplete action", () => {
     expect(result.data.monthly.nextDueOn).toBe("2030-07-15");
     expect(result.data.monthly.lastCompletedAt).not.toBeNull();
     expect(result.data.monthly.lastCompletedBy).toBe(s.ownerId);
+    expect(result.data.activityId).toEqual(expect.any(String));
     expect(getRevalidatePathMock()).toHaveBeenCalledTimes(1);
   });
 

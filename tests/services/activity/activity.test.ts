@@ -1091,7 +1091,7 @@ describe("activity reads", () => {
       "completed",
     ]);
     expect(page.entries.map((entry) => entry.period)).toEqual([
-      first.nextDueOn,
+      first.monthly.nextDueOn,
       created.nextDueOn,
     ]);
     expect(page.entries[0]).toMatchObject({

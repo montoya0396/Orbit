@@ -1,16 +1,20 @@
+import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { createSpaceWithSystemSections } from "@/lib/db/seed";
-import { activity, monthly, spaceMember } from "@/lib/db/schema";
+import { activity, monthly, notificationLog, spaceMember } from "@/lib/db/schema";
+import { reminderIdempotencyKey } from "@/lib/services/notifications/notifications";
 import {
   completeMonthly,
   createMonthly,
   deleteMonthly,
   getMonthly,
   listMonthlies,
+  MONTHLY_UNDO_WINDOW_MS,
   MonthlyError,
+  undoMonthlyCompletion,
   updateMonthly,
 } from "@/lib/services/monthlies/monthlies";
 
@@ -58,6 +62,34 @@ describe("Monthly services", () => {
 
   async function spaceActivity(spaceId: string) {
     return testDb.select().from(activity).where(eq(activity.spaceId, spaceId));
+  }
+
+  async function insertRent(
+    seeded: Awaited<ReturnType<typeof seedSpace>>,
+    overrides: Partial<typeof monthly.$inferInsert> = {},
+  ) {
+    const [created] = await testDb
+      .insert(monthly)
+      .values({
+        spaceId: seeded.space.id,
+        sectionId: seeded.sections.monthlies.id,
+        sectionKind: "monthlies",
+        title: "Rent",
+        dueDayOfMonth: 31,
+        nextDueOn: "2026-01-31",
+        createdBy: seeded.editor.id,
+        ...overrides,
+      })
+      .returning();
+    return created;
+  }
+
+  async function completionRow(activityId: string) {
+    const [row] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.id, activityId));
+    return row;
   }
 
   it("creates, lists, gets, updates, and deletes Monthlies", async () => {
@@ -168,7 +200,7 @@ describe("Monthly services", () => {
       })
       .returning();
 
-    const completed = await completeMonthly(testDb, {
+    const { monthly: completed } = await completeMonthly(testDb, {
       userId: editor.id,
       spaceId: space.id,
       monthlyId: created.id,
@@ -195,7 +227,7 @@ describe("Monthly services", () => {
       })
       .returning();
 
-    const completed = await completeMonthly(testDb, {
+    const { monthly: completed } = await completeMonthly(testDb, {
       userId: editor.id,
       spaceId: space.id,
       monthlyId: created.id,
@@ -271,7 +303,7 @@ describe("Monthly services", () => {
       })
       .returning();
 
-    const completed = await completeMonthly(testDb, {
+    const { monthly: completed } = await completeMonthly(testDb, {
       userId: editor.id,
       spaceId: space.id,
       monthlyId: created.id,
@@ -348,6 +380,12 @@ describe("Monthly services", () => {
           userId: readOnly.id,
           spaceId: space.id,
           monthlyId: created.id,
+        }),
+      () =>
+        undoMonthlyCompletion(testDb, {
+          userId: readOnly.id,
+          spaceId: space.id,
+          activityId: randomUUID(),
         }),
       () =>
         deleteMonthly(testDb, {
@@ -515,6 +553,12 @@ describe("Monthly services", () => {
           userId: readOnly.id,
           spaceId: space.id,
           monthlyId: created.id,
+        }),
+      () =>
+        undoMonthlyCompletion(testDb, {
+          userId: readOnly.id,
+          spaceId: space.id,
+          activityId: randomUUID(),
         }),
       () =>
         deleteMonthly(testDb, {
@@ -724,11 +768,13 @@ describe("Monthly services", () => {
       spaceId: space.id,
       monthlyId: created.id,
     });
-    expect(first.nextDueOn).toBe("2026-02-28");
-    expect(first.lastCompletedBy).toBe(editor.id);
+    expect(first.monthly.nextDueOn).toBe("2026-02-28");
+    expect(first.monthly.lastCompletedBy).toBe(editor.id);
+    expect(first.activityId).toEqual(expect.any(String));
 
     const firstRows = await activityFor(created.id);
     expect(firstRows).toHaveLength(1);
+    expect(first.activityId).toBe(firstRows[0]?.id);
     expect(firstRows[0]).toMatchObject({
       spaceId: space.id,
       actorUserId: editor.id,
@@ -751,7 +797,8 @@ describe("Monthly services", () => {
       spaceId: space.id,
       monthlyId: created.id,
     });
-    expect(second.nextDueOn).toBe("2026-03-31");
+    expect(second.monthly.nextDueOn).toBe("2026-03-31");
+    expect(second.activityId).not.toBe(first.activityId);
 
     const completions = await testDb
       .select()
@@ -778,9 +825,374 @@ describe("Monthly services", () => {
       dueDayOfMonth: 31,
       previousNextDueOn: "2026-02-28",
       nextDueOn: "2026-03-31",
-      previousLastCompletedAt: first.lastCompletedAt?.toISOString() ?? null,
+      previousLastCompletedAt: first.monthly.lastCompletedAt?.toISOString() ?? null,
       previousLastCompletedBy: editor.id,
     });
+  });
+
+  it("restores the previous due date and completion record inside the undo window", async () => {
+    const seeded = await seedSpace();
+    const priorAt = new Date("2025-12-31T18:00:00.000Z");
+    const created = await insertRent(seeded, {
+      lastCompletedAt: priorAt,
+      lastCompletedBy: seeded.owner.id,
+    });
+
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    expect(completed.activityId).toEqual(expect.any(String));
+    expect(completed.monthly.nextDueOn).toBe("2026-02-28");
+    expect(completed.monthly.lastCompletedBy).toBe(seeded.editor.id);
+
+    const completion = await completionRow(completed.activityId);
+    const now = new Date(completion.createdAt.getTime() + MONTHLY_UNDO_WINDOW_MS - 1);
+    const restored = await undoMonthlyCompletion(testDb, {
+      userId: seeded.owner.id,
+      spaceId: seeded.space.id,
+      activityId: completed.activityId,
+      now,
+    });
+
+    expect(restored.nextDueOn).toBe("2026-01-31");
+    expect(restored.lastCompletedBy).toBe(seeded.owner.id);
+    expect(restored.lastCompletedAt?.toISOString()).toBe(priorAt.toISOString());
+    expect(restored.dueDayOfMonth).toBe(31);
+
+    const marked = await completionRow(completed.activityId);
+    expect(marked.undoneAt).toEqual(now);
+    expect(marked.details).toEqual(completion.details);
+
+    const fresh = await insertRent(seeded, { title: "First time" });
+    const firstCompletion = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: fresh.id,
+    });
+    const firstRow = await completionRow(firstCompletion.activityId);
+    const cleared = await undoMonthlyCompletion(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      activityId: firstCompletion.activityId,
+      now: new Date(firstRow.createdAt.getTime() + 1_000),
+    });
+    expect(cleared.nextDueOn).toBe("2026-01-31");
+    expect(cleared.lastCompletedAt).toBeNull();
+    expect(cleared.lastCompletedBy).toBeNull();
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: firstCompletion.activityId,
+        now: new Date(firstRow.createdAt.getTime() + 1_000),
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_UNDO_CONFLICT" });
+    const [stillCleared] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, fresh.id));
+    expect(stillCleared.nextDueOn).toBe("2026-01-31");
+    expect(stillCleared.lastCompletedAt).toBeNull();
+    expect(stillCleared.lastCompletedBy).toBeNull();
+  });
+
+  it("conflicts when a second completion has already advanced the Monthly", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const first = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const second = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const secondRow = await completionRow(second.activityId);
+    const now = new Date(secondRow.createdAt.getTime() + 1_000);
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: first.activityId,
+        now,
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_UNDO_CONFLICT" });
+
+    const [stillAdvanced] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, created.id));
+    expect(stillAdvanced.nextDueOn).toBe("2026-03-31");
+    expect((await completionRow(first.activityId)).undoneAt).toBeNull();
+
+    const restored = await undoMonthlyCompletion(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      activityId: second.activityId,
+      now,
+    });
+    expect(restored.nextDueOn).toBe("2026-02-28");
+    expect(restored.lastCompletedBy).toBe(seeded.editor.id);
+    expect(restored.lastCompletedAt?.toISOString()).toBe(
+      first.monthly.lastCompletedAt?.toISOString(),
+    );
+    expect((await completionRow(second.activityId)).undoneAt).toEqual(now);
+  });
+
+  it("conflicts when updateMonthly has changed the due day", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const completion = await completionRow(completed.activityId);
+    const updated = await updateMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+      dueDayOfMonth: 15,
+      now: new Date("2026-03-20T18:00:00.000Z"),
+    });
+    expect(updated.nextDueOn).toBe("2026-04-15");
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: completed.activityId,
+        now: new Date(completion.createdAt.getTime() + 1_000),
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_UNDO_CONFLICT" });
+
+    const [row] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, created.id));
+    expect(row.nextDueOn).toBe("2026-04-15");
+    expect(row.dueDayOfMonth).toBe(15);
+    expect((await completionRow(completed.activityId)).undoneAt).toBeNull();
+  });
+
+  it("conflicts when the completion is 8 seconds old", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const completion = await completionRow(completed.activityId);
+    const now = new Date(completion.createdAt.getTime() + MONTHLY_UNDO_WINDOW_MS);
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: completed.activityId,
+        now,
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_UNDO_CONFLICT" });
+
+    const [row] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, created.id));
+    expect(row.nextDueOn).toBe("2026-02-28");
+    expect((await completionRow(completed.activityId)).undoneAt).toBeNull();
+  });
+
+  it("rejects Monthly undo from a read-only Member", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.readOnly.id,
+        spaceId: seeded.space.id,
+        activityId: completed.activityId,
+      }),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_ROLE", status: 403 });
+
+    const [row] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, created.id));
+    expect(row.nextDueOn).toBe("2026-02-28");
+    expect((await completionRow(completed.activityId)).undoneAt).toBeNull();
+  });
+
+  it("does not undo a completion from another Space", async () => {
+    const seeded = await seedSpace();
+    const other = await createSpaceWithSystemSections(testDb, {
+      name: "Other",
+      ownerUserId: seeded.owner.id,
+    });
+    await testDb.insert(spaceMember).values({
+      spaceId: other.space.id,
+      userId: seeded.editor.id,
+      role: "editor",
+    });
+    const [created] = await testDb
+      .insert(monthly)
+      .values({
+        spaceId: other.space.id,
+        sectionId: other.sections.monthlies.id,
+        sectionKind: "monthlies",
+        title: "Other rent",
+        dueDayOfMonth: 31,
+        nextDueOn: "2026-01-31",
+        createdBy: seeded.editor.id,
+      })
+      .returning();
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: other.space.id,
+      monthlyId: created.id,
+    });
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: completed.activityId,
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_NOT_FOUND" });
+
+    const [row] = await testDb
+      .select()
+      .from(monthly)
+      .where(eq(monthly.id, created.id));
+    expect(row.nextDueOn).toBe("2026-02-28");
+    expect((await completionRow(completed.activityId)).undoneAt).toBeNull();
+  });
+
+  it("returns not found when the Monthly was deleted during the undo window", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    await deleteMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const completion = await completionRow(completed.activityId);
+
+    await expect(
+      undoMonthlyCompletion(testDb, {
+        userId: seeded.editor.id,
+        spaceId: seeded.space.id,
+        activityId: completed.activityId,
+        now: new Date(completion.createdAt.getTime() + 1_000),
+      }),
+    ).rejects.toMatchObject({ code: "MONTHLY_NOT_FOUND" });
+    expect((await completionRow(completed.activityId)).undoneAt).toBeNull();
+  });
+
+  it("deletes only the advanced-period reminder logged at or after completion", async () => {
+    const seeded = await seedSpace();
+    const created = await insertRent(seeded);
+    const completed = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: created.id,
+    });
+    const completion = await completionRow(completed.activityId);
+    const advancedPeriod = "2026-02";
+    const completedPeriod = "2026-01";
+
+    await testDb.insert(notificationLog).values([
+      {
+        spaceId: seeded.space.id,
+        kind: "monthly_due",
+        entityId: created.id,
+        period: completedPeriod,
+        recipientUserId: seeded.editor.id,
+        recipientEmail: seeded.editor.email,
+        idempotencyKey: reminderIdempotencyKey(
+          "monthly_due",
+          created.id,
+          completedPeriod,
+        ),
+        sentAt: new Date(completion.createdAt.getTime() + 5_000),
+      },
+      {
+        spaceId: seeded.space.id,
+        kind: "monthly_due",
+        entityId: created.id,
+        period: advancedPeriod,
+        recipientUserId: seeded.editor.id,
+        recipientEmail: seeded.editor.email,
+        idempotencyKey: reminderIdempotencyKey(
+          "monthly_due",
+          created.id,
+          advancedPeriod,
+        ),
+        sentAt: completion.createdAt,
+      },
+    ]);
+
+    const keptEarly = await insertRent(seeded, { title: "Earlier send" });
+    const earlyCompletion = await completeMonthly(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      monthlyId: keptEarly.id,
+    });
+    const earlyRow = await completionRow(earlyCompletion.activityId);
+    await testDb.insert(notificationLog).values({
+      spaceId: seeded.space.id,
+      kind: "monthly_due",
+      entityId: keptEarly.id,
+      period: advancedPeriod,
+      recipientUserId: seeded.editor.id,
+      recipientEmail: seeded.editor.email,
+      idempotencyKey: reminderIdempotencyKey(
+        "monthly_due",
+        keptEarly.id,
+        advancedPeriod,
+      ),
+      sentAt: new Date(earlyRow.createdAt.getTime() - 1_000),
+    });
+
+    await undoMonthlyCompletion(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      activityId: completed.activityId,
+      now: new Date(completion.createdAt.getTime() + 1_000),
+    });
+    await undoMonthlyCompletion(testDb, {
+      userId: seeded.editor.id,
+      spaceId: seeded.space.id,
+      activityId: earlyCompletion.activityId,
+      now: new Date(earlyRow.createdAt.getTime() + 1_000),
+    });
+
+    const logs = await testDb
+      .select()
+      .from(notificationLog)
+      .where(eq(notificationLog.spaceId, seeded.space.id));
+    expect(logs.map((row) => row.idempotencyKey).sort()).toEqual(
+      [
+        reminderIdempotencyKey("monthly_due", created.id, completedPeriod),
+        reminderIdempotencyKey("monthly_due", keptEarly.id, advancedPeriod),
+      ].sort(),
+    );
   });
 
   it("keeps deleted Activity after the Monthly row is gone", async () => {

@@ -15,6 +15,7 @@ import { AssigneePicker } from "./AssigneePicker";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
+import { useUndoToast } from "./UndoToast";
 
 interface MonthlyRowProps {
   spaceId: string;
@@ -34,11 +35,13 @@ interface MonthlyRowProps {
  * One Monthly obligation. Completing finishes the current period and rolls
  * the next due forward, so the button is not a toggle: it acknowledges done
  * instantly, then adopts the advanced due date from the action's returned
- * entity without waiting for a re-render. Editors open Edit / History / Delete
- * from the overflow menu. Read-only Members get History only. History loads
- * in its own dialog and does not use this row's save transition. Edit is a
- * form under the still-visible item (title, due day, Description); Escape
- * cancels. Delete uses a one-step confirm; layout revalidation removes the row.
+ * entity without waiting for a re-render. A successful Done raises the undo
+ * toast with the due date shown before that advance. Editors open Edit /
+ * History / Delete from the overflow menu. Read-only Members get History
+ * only. History loads in its own dialog and does not use this row's save
+ * transition. Edit is a form under the still-visible item (title, due day,
+ * Description); Escape cancels. Delete uses a one-step confirm; layout
+ * revalidation removes the row.
  */
 export function MonthlyRow({
   spaceId,
@@ -55,9 +58,11 @@ export function MonthlyRow({
   const bodyId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const { members } = useActiveSpace();
+  const { showUndoToast } = useUndoToast();
   const [pending, startTransition] = useTransition();
   const [saveFailed, setSaveFailed] = useState(false);
   const [dueOn, setDueOn] = useState(nextDueOn);
+  const [prevNextDueOn, setPrevNextDueOn] = useState(nextDueOn);
   const [flashDone, setFlashDone] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [viewingHistory, setViewingHistory] = useState(false);
@@ -71,6 +76,13 @@ export function MonthlyRow({
   const [editError, setEditError] = useState<string | null>(null);
   const displayAssignee = assigneeLabel(assigneeId, members);
 
+  // Server refresh (undo, revalidation) changes nextDueOn. Adopt it during
+  // render so optimistic Done is not wiped until the prop actually moves.
+  if (nextDueOn !== prevNextDueOn) {
+    setPrevNextDueOn(nextDueOn);
+    setDueOn(nextDueOn);
+  }
+
   useEffect(() => {
     if (isEditing) titleRef.current?.focus();
   }, [isEditing]);
@@ -79,6 +91,7 @@ export function MonthlyRow({
     if (pending) return;
     setSaveFailed(false);
     setFlashDone(true);
+    const priorDueOn = dueOn;
     startTransition(async () => {
       const result = await toggleComplete({
         spaceId,
@@ -87,6 +100,12 @@ export function MonthlyRow({
       });
       if (result.ok) {
         if (result.data.entity === "monthly") {
+          showUndoToast({
+            kind: "monthly",
+            activityId: result.data.activityId,
+            title,
+            priorDueLabel: formatShortCalendarDate(priorDueOn),
+          });
           setDueOn(result.data.monthly.nextDueOn);
         }
         setFlashDone(false);

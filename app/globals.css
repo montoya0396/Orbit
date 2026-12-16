@@ -95,6 +95,29 @@ body {
   outline-offset: 3px;
 }
 
+/* Undo toast · accent drain along the bottom edge */
+@keyframes undo-toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.undo-toast-drain {
+  transform-origin: left center;
+  animation: undo-toast-drain var(--undo-toast-ms, 8000ms) linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast-drain {
+    animation: none;
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+}
+
 /* Space pending · underline progress */
 @keyframes pending-underline-slide {
   to {
