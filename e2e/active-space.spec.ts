@@ -327,9 +327,9 @@ test.describe("Active Space", () => {
 
     await page.goto(`/spaces/${personalSpaceId}/upcoming`);
     await expect(page.getByText(datedTitle, { exact: true })).toBeVisible();
-    await expect(page.getByText("Today", { exact: true })).toContainClass(
-      "text-accent font-semibold",
-    );
+    const todayGroup = page.getByText("Today", { exact: true });
+    await expect(todayGroup).toHaveAttribute("data-urgency", "today");
+    await expect(todayGroup).toContainClass("urgency-group-label");
     await expect(page.getByText(undatedTitle, { exact: true })).toHaveCount(0);
   });
 
