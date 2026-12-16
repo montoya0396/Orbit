@@ -201,7 +201,15 @@ test.describe("Activity", () => {
     await expect(page.getByText(title, { exact: true })).toBeVisible();
 
     await page.getByRole("checkbox", { name: `Complete ${title}` }).click();
-    await expect(page.getByText(title, { exact: true })).toBeHidden();
+    // Open list hides the row; the undo toast still shows the title.
+    await expect(
+      page.getByRole("checkbox", { name: `Complete ${title}` }),
+    ).toBeHidden();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Undo window" })
+      .getByRole("button", { name: "Dismiss", exact: true })
+      .click();
     await showCompleted(page, title);
 
     const editorMenu = await openRowMenu(page, title);
