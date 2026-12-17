@@ -141,6 +141,7 @@ export const activityAction = pgEnum("activity_action", [
   "created",
   "updated",
   "completed",
+  /** Legacy. No longer written; rows removed by migration 0015. */
   "reopened",
   "moved",
   "assigned",

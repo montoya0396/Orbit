@@ -706,8 +706,8 @@ describe("typed activity writers", () => {
       actorUserId: actor.id,
       entityType: "task",
       entityId,
-      action: "reopened",
-      details: { title: "Earlier reopen" },
+      action: "updated",
+      details: { title: "Paint colours" },
     });
 
     await markTaskCompletionsUndone(testDb, {
@@ -734,8 +734,11 @@ describe("typed activity writers", () => {
       targetRows.find((row) => row.id === alreadyUndone!.id)?.undoneAt?.getTime(),
     ).toBe(alreadyUndoneAt.getTime());
     expect(
-      targetRows.filter((row) => row.action === "reopened"),
+      targetRows.filter((row) => row.action === "updated"),
     ).toHaveLength(1);
+    expect(
+      targetRows.find((row) => row.action === "updated")?.undoneAt,
+    ).toBeNull();
 
     const [otherRow] = await testDb
       .select()
@@ -1130,7 +1133,7 @@ describe("activity reads", () => {
     );
   });
 
-  it("hides undone Task completions after reopen without a reopened row", async () => {
+  it("hides undone Task completions after reopen", async () => {
     const { owner, reader, home, sections } = await seedMembers();
     const painted = await createTask(testDb, {
       userId: owner.id,
@@ -1159,9 +1162,6 @@ describe("activity reads", () => {
     expect(page.entries.map((entry) => entry.action)).toEqual(["created"]);
     expect(
       page.entries.every((entry) => entry.action !== "completed"),
-    ).toBe(true);
-    expect(
-      page.entries.every((entry) => entry.action !== "reopened"),
     ).toBe(true);
   });
 

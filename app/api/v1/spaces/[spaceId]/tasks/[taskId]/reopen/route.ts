@@ -17,13 +17,13 @@ export async function POST(
   try {
     const session = await requireApiSession(request);
     const params = await readRouteParams(context, taskIdParamsSchema);
-    const reopened = await reopenTask(getDb(), {
+    const task = await reopenTask(getDb(), {
       userId: session.user.id,
       spaceId: params.spaceId,
       taskId: params.taskId,
     });
 
-    return Response.json(reopened);
+    return Response.json(task);
   } catch (error) {
     return apiErrorResponse(error);
   }

@@ -253,7 +253,7 @@ erDiagram
     text actor_user_id FK "Better Auth id; null after that user is deleted"
     activity_entity_type entity_type "task | monthly | note | section"
     uuid entity_id "not an FK; the row outlives the entity"
-    activity_action action "created | updated | completed | reopened | moved | assigned | deleted"
+    activity_action action "created | updated | completed | reopened(legacy unused) | moved | assigned | deleted"
     date period "set only for Monthly completion"
     jsonb details "insert-only snapshot, default {}"
     timestamptz undone_at "null until Monthly undo or Task reopen; the undo mark"
@@ -286,7 +286,7 @@ erDiagram
 | `section_kind` | `daily`, `monthlies`, `tasks`, `notes`, `mixed` |
 | `notification_kind` | `monthly_due`, `daily_nudge` |
 | `activity_entity_type` | `task`, `monthly`, `note`, `section` |
-| `activity_action` | `created`, `updated`, `completed`, `reopened`, `moved`, `assigned`, `deleted` |
+| `activity_action` | `created`, `updated`, `completed`, `reopened` (legacy; no longer written; Task rows deleted by migration 0015), `moved`, `assigned`, `deleted` |
 
 ## How Task vs Monthly is enforced
 
@@ -346,7 +346,7 @@ The pair closes both escape routes. Claiming `section_kind = 'monthlies'` on a T
 | `user` | Cascades to sessions, accounts, memberships, notification preferences, `morning_brief_preference`, and `morning_brief_send`; **nulls** assignee / creator / completer columns, `space.created_by`, and `activity.actor_user_id`, so content and Activity survive |
 | Task, Monthly, Note, or Section | Does not delete Activity. `activity.entity_id` is not a foreign key |
 
-`notification_log.entity_id` is intentionally not a foreign key: the send record outlives the Task or Monthly it was about. `activity.entity_id` is the same kind of reference for a Task, Monthly, Note, or Section. `activity.period` is a date and is set only for Monthly completion (the due date just finished). `activity.details` stays insert-only. `activity.undone_at` is the undo mark: null until Monthly undo or Task reopen sets it in the same transaction as the restore or reopen. Undoing does not delete the Activity row. Activity reads and Morning brief Completed omit rows where `undone_at` is set.
+`notification_log.entity_id` is intentionally not a foreign key: the send record outlives the Task or Monthly it was about. `activity.entity_id` is the same kind of reference for a Task, Monthly, Note, or Section. `activity.period` is a date and is set only for Monthly completion (the due date just finished). `activity.details` stays insert-only. `activity.undone_at` is the undo mark: null until Monthly undo or Task reopen sets it in the same transaction as the restore or reopen. Undoing does not delete the Activity row. Activity reads and Morning brief Completed omit rows where `undone_at` is set. The `reopened` action value remains on the Postgres enum for compatibility but is no longer written; migration 0015 deletes legacy Task `reopened` rows after the 0014 backfill.
 
 ## Vocabulary to table
 

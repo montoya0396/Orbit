@@ -269,21 +269,21 @@ export async function reopenTask(
   await requireMembership(db, { ...input, minimumRole: "editor" });
 
   return db.transaction(async (tx) => {
-    const [reopened] = await tx
+    const [restored] = await tx
       .update(task)
       .set({ completedAt: null, completedBy: null })
       .where(and(eq(task.id, input.taskId), eq(task.spaceId, input.spaceId)))
       .returning();
 
-    if (!reopened) {
+    if (!restored) {
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
     await markTaskCompletionsUndone(tx, {
       spaceId: input.spaceId,
-      entityId: reopened.id,
+      entityId: restored.id,
     });
-    return reopened;
+    return restored;
   });
 }
 

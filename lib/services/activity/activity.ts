@@ -223,8 +223,8 @@ export async function recordCompletedActivity(
 
 /**
  * Marks every standing Task completion as undone. Matches Monthly undo: the
- * completion row stays, `undone_at` is set, and no `reopened` row is written.
- * Does not check membership; the caller holds the transaction.
+ * completion row stays and `undone_at` is set. Does not check membership; the
+ * caller holds the transaction.
  */
 export async function markTaskCompletionsUndone(
   executor: OrbitExecutor,

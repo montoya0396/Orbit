@@ -50,9 +50,6 @@ describe("formatActivitySentence", () => {
         }),
       ),
     ).toBe("Ada updated Rent");
-    expect(formatActivitySentence(entry({ action: "reopened" }))).toBe(
-      "Ada reopened Rent",
-    );
     expect(
       formatActivitySentence(
         entry({

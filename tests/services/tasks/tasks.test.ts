@@ -248,13 +248,13 @@ describe("Task services", () => {
     });
     expect(stillCompleted.completedAt).toBeInstanceOf(Date);
 
-    const reopened = await reopenTask(testDb, {
+    const restored = await reopenTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    expect(reopened.completedBy).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.completedBy).toBeNull();
   });
 
   it("toggles a Task open and completed atomically", async () => {
@@ -274,13 +274,13 @@ describe("Task services", () => {
     expect(completed.completedAt).toBeInstanceOf(Date);
     expect(completed.completedBy).toBe(editor.id);
 
-    const reopened = await toggleTask(testDb, {
+    const restored = await toggleTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    expect(reopened.completedBy).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.completedBy).toBeNull();
   });
 
   it("reports TASK_NOT_FOUND from the write path for unknown Tasks", async () => {
@@ -919,23 +919,20 @@ describe("Task services", () => {
       details: { title: "Toggle me" },
     });
 
-    const beforeReopen = await activityFor(created.id);
-    const reopened = await toggleTask(testDb, {
+    const beforeRestore = await activityFor(created.id);
+    const restored = await toggleTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    const afterReopen = await activityFor(created.id);
-    const addedOnReopen = addedActivity(beforeReopen, afterReopen);
-    expect(reopened.completedAt).toBeNull();
-    expect(addedOnReopen).toHaveLength(0);
+    const afterRestore = await activityFor(created.id);
+    const addedOnRestore = addedActivity(beforeRestore, afterRestore);
+    expect(restored.completedAt).toBeNull();
+    expect(addedOnRestore).toHaveLength(0);
     expect(
-      afterReopen
+      afterRestore
         .filter((row) => row.action === "completed")
         .every((row) => row.undoneAt !== null),
-    ).toBe(true);
-    expect(
-      afterReopen.every((row) => row.action !== "reopened"),
     ).toBe(true);
   });
 
@@ -970,20 +967,17 @@ describe("Task services", () => {
       expect(row.details).toEqual({ title: "Stay completed" });
     }
 
-    const reopened = await reopenTask(testDb, {
+    const restored = await reopenTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    const rowsAfterReopen = await activityFor(created.id);
+    expect(restored.completedAt).toBeNull();
+    const rowsAfterRestore = await activityFor(created.id);
     expect(
-      rowsAfterReopen
+      rowsAfterRestore
         .filter((row) => row.action === "completed")
         .every((row) => row.undoneAt !== null),
-    ).toBe(true);
-    expect(
-      rowsAfterReopen.every((row) => row.action !== "reopened"),
     ).toBe(true);
   });
 
