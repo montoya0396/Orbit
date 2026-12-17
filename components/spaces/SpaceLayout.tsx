@@ -65,7 +65,7 @@ export function SpaceLayout({
           <button
             type="button"
             aria-label="Open spaces"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5 font-sans text-[0.8rem] font-semibold transition-colors hover:border-muted hover:bg-panel/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5 font-sans text-[0.8rem] font-bold transition-colors hover:border-muted hover:bg-panel/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
             onClick={openSidebar}
           >
             <svg

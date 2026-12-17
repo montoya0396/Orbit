@@ -232,7 +232,7 @@ export function RowMenu({
                     item.onSelect();
                   }}
                   className={[
-                    "block w-full px-3 py-1.5 text-left text-[0.85rem] font-medium transition-colors focus-visible:outline-none",
+                    "block w-full px-3 py-1.5 text-left text-[0.85rem] font-normal transition-colors focus-visible:outline-none",
                     item.tone === "danger"
                       ? "text-accent hover:bg-accent/10 focus-visible:bg-accent/10"
                       : "text-ink hover:bg-line focus-visible:bg-line",

@@ -212,7 +212,7 @@ export function UpcomingRow({
               disabled={acknowledged || pending}
               onClick={complete}
               className={[
-                "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-2 py-0.5 font-sans text-[0.72rem] font-semibold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-2 py-0.5 font-sans text-[0.72rem] font-bold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 acknowledged
                   ? "border-teal bg-teal text-white"
                   : "border-line bg-panel hover:border-muted",

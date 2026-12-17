@@ -59,7 +59,7 @@ export function renderEmail(
           ${paragraphs}
           <p style="margin:20px 0 4px">
             <!-- The URL arrives percent-encoded, so the href only needs HTML escaping; re-encoding it breaks Better Auth's callbackURL check. -->
-            <a href="${escapeHtml(body.action.url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};border-radius:4px;font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:600;text-decoration:none">${escapeHtml(body.action.label)}</a>
+            <a href="${escapeHtml(body.action.url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};border-radius:4px;font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:700;text-decoration:none">${escapeHtml(body.action.label)}</a>
           </p>
           <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:${MUTED}">${escapeHtml(body.footer)}</p>
         </td>

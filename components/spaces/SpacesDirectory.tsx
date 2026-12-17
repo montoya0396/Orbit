@@ -102,7 +102,7 @@ export function SpacesDirectory({
           <MorningBriefSwitch schedule={morningBrief} />
           <Link
             href={spaceSectionPath(entrySpaceId, "upcoming")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-bold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -122,7 +122,7 @@ export function SpacesDirectory({
           <button
             type="button"
             onClick={() => setLocalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-bold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

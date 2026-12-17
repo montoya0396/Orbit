@@ -137,7 +137,7 @@ export function morningBriefEmail(input: {
                 ${spaces}
                 <div style="padding:18px 16px 8px">
                   <!-- The URL arrives percent-encoded, so the href only needs HTML escaping; re-encoding it breaks Better Auth's callbackURL check. -->
-                  <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:600;text-decoration:none">Open Orbit</a>
+                  <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:700;text-decoration:none">Open Orbit</a>
                   <div style="margin:12px 0 8px;font-size:12px;line-height:1.45;color:${MUTED}">${escapeHtml(footer)}</div>
                 </div>
               </td>

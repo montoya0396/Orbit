@@ -11,9 +11,9 @@ const accentLink = {
 } as const;
 
 const mutedLink = {
-  pad: "font-sans font-medium text-[var(--auth-muted)] hover:text-[var(--auth-ink)]",
+  pad: "font-sans font-normal text-[var(--auth-muted)] hover:text-[var(--auth-ink)]",
   burner:
-    "font-sans font-medium text-[color-mix(in_srgb,var(--auth-ink)_55%,var(--auth-ash))] hover:text-[var(--auth-ink)]",
+    "font-sans font-normal text-[color-mix(in_srgb,var(--auth-ink)_55%,var(--auth-ash))] hover:text-[var(--auth-ink)]",
 } as const;
 
 export function AuthLink({

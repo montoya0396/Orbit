@@ -152,7 +152,7 @@ export function Dialog({
             type="button"
             onClick={onClose}
             disabled={pending}
-            className="rounded px-3 py-1.5 font-sans text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+            className="rounded px-3 py-1.5 font-sans text-[0.85rem] font-normal text-muted hover:text-ink disabled:opacity-50"
           >
             Cancel
           </button>
@@ -162,7 +162,7 @@ export function Dialog({
             pendingLabel={pendingLabel}
             disabled={submitDisabled}
             className={[
-              "rounded px-3 py-1.5 text-[0.85rem] font-semibold text-white disabled:opacity-50",
+              "rounded px-3 py-1.5 text-[0.85rem] font-bold text-white disabled:opacity-50",
               tone === "danger" ? "bg-accent" : "bg-ink",
             ].join(" ")}
           >
@@ -215,7 +215,7 @@ export function PanelDialog({
           onClick={onClose}
           disabled={pending}
           aria-label="Close"
-          className="rounded px-2 py-1 font-sans text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+          className="rounded px-2 py-1 font-sans text-[0.85rem] font-normal text-muted hover:text-ink disabled:opacity-50"
         >
           Close
         </button>
@@ -271,8 +271,8 @@ export function DialogRadioPills<T extends string>({
             className={[
               "flex-1 cursor-pointer rounded border px-2 py-2 text-center font-sans text-[0.85rem]",
               value === option.value
-                ? "border-accent bg-accent/10 font-semibold text-ink"
-                : "border-line bg-panel text-muted hover:border-muted",
+                ? "border-accent bg-accent/10 font-bold text-ink"
+                : "border-line bg-panel font-normal text-muted hover:border-muted",
             ].join(" ")}
           >
             <input

@@ -101,9 +101,9 @@ export function SectionTabs({ items }: SectionTabsProps) {
               aria-selected={active}
               aria-current={active ? "page" : undefined}
               className={[
-                "mb-[-1px] shrink-0 snap-start whitespace-nowrap rounded-t-[7px] border border-b-0 px-[0.85rem] py-[0.4rem] font-sans text-[0.8rem] font-medium transition-colors",
+                "mb-[-1px] shrink-0 snap-start whitespace-nowrap rounded-t-[7px] border border-b-0 px-[0.85rem] py-[0.4rem] font-sans text-[0.8rem] font-normal transition-colors",
                 active
-                  ? "border-line bg-panel font-semibold text-ink shadow-[inset_0_2px_0_var(--accent)]"
+                  ? "border-line bg-panel font-bold text-ink shadow-[inset_0_2px_0_var(--accent)]"
                   : "border-transparent text-muted hover:bg-panel/75 hover:text-ink",
               ].join(" ")}
             >

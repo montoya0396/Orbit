@@ -418,9 +418,9 @@ export function DatePicker({
                         "hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                         out ? "text-muted opacity-55" : "",
                         isToday
-                          ? "font-semibold shadow-[inset_0_2px_0_var(--accent)]"
+                          ? "font-bold shadow-[inset_0_2px_0_var(--accent)]"
                           : "",
-                        isSelected ? "bg-ink font-semibold text-white hover:bg-ink" : "",
+                        isSelected ? "bg-ink font-bold text-white hover:bg-ink" : "",
                         isSelected && isToday
                           ? "shadow-[inset_0_2px_0_color-mix(in_srgb,var(--accent)_80%,white)]"
                           : "",
@@ -441,7 +441,7 @@ export function DatePicker({
                     onChange("");
                     close(true);
                   }}
-                  className="rounded px-[0.35rem] py-1 font-sans text-[0.8rem] font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="rounded px-[0.35rem] py-1 font-sans text-[0.8rem] font-normal text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Clear date
                 </button>
@@ -452,7 +452,7 @@ export function DatePicker({
                     setViewMonth(today.getMonth());
                     setFocused(new Date(today));
                   }}
-                  className="rounded px-[0.35rem] py-1 font-sans text-[0.8rem] font-semibold text-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="rounded px-[0.35rem] py-1 font-sans text-[0.8rem] font-bold text-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Today
                 </button>
@@ -507,7 +507,7 @@ function CalNavButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="size-[1.85rem] rounded bg-transparent font-sans text-[0.9rem] font-semibold text-muted hover:bg-bg hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="size-[1.85rem] rounded bg-transparent font-sans text-[0.9rem] font-normal text-muted hover:bg-bg hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {children}
     </button>

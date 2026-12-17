@@ -22,7 +22,7 @@ interface SidebarFooterProps {
 }
 
 const footerLinkClass =
-  "rounded px-2 py-1.5 text-left font-sans text-[0.8rem] font-medium text-muted hover:bg-panel/60 hover:text-ink";
+  "rounded px-2 py-1.5 text-left font-sans text-[0.8rem] font-normal text-muted hover:bg-panel/60 hover:text-ink";
 
 export function SidebarFooter({
   user,

@@ -49,7 +49,7 @@ export function SidebarNavLinks({ title, items, onClick }: SidebarNavLinksProps)
             className={[
               "w-full rounded py-1.5 pl-5 pr-2 text-left font-sans text-[0.82rem]",
               active
-                ? "bg-panel font-semibold text-ink shadow-[inset_0_0_0_1px_var(--line)]"
+                ? "bg-panel font-bold text-ink shadow-[inset_0_0_0_1px_var(--line)]"
                 : "font-normal text-muted hover:bg-panel/70",
             ].join(" ")}
           >
