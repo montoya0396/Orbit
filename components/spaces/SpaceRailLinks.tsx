@@ -39,10 +39,10 @@ export function SpaceRailLinks({ title, items, onClick }: SpaceRailLinksProps) {
               aria-current={active ? "page" : undefined}
               onClick={onClick}
               className={[
-                "flex items-center gap-2.5 rounded-lg px-1.5 py-2 font-sans text-[0.84rem] font-normal transition-colors",
+                "flex items-center gap-2.5 rounded-lg px-1.5 py-2 font-sans text-[0.84rem] transition-colors",
                 active
                   ? "bg-panel font-bold text-ink shadow-[inset_0_0_0_1px_var(--line)]"
-                  : "text-muted hover:bg-panel/75 hover:text-ink",
+                  : "font-normal text-muted hover:bg-panel/75 hover:text-ink",
               ].join(" ")}
             >
               <SpaceOrbit active={active} />
