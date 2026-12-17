@@ -28,9 +28,10 @@ html.landing-active body {
   --landing-ash: #b5a99a;
   --landing-stone: #1a1815;
 
-  --landing-font-display: var(--font-landing-syne), system-ui, sans-serif;
-  --landing-font-body: var(--font-landing-manrope), system-ui, sans-serif;
+  --landing-font-display: var(--font-ibm-plex-serif), ui-serif, Georgia, serif;
+  --landing-font-body: var(--font-ibm-plex-serif), ui-serif, Georgia, serif;
   --landing-font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --landing-font-sans: var(--font-pt-sans), system-ui, sans-serif;
 
   position: relative;
   margin: 0;
@@ -87,7 +88,7 @@ html.landing-active body {
 
 .landing .brand {
   font-family: var(--landing-font-display);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.04em;
   font-size: 1.2rem;
 }
@@ -106,6 +107,7 @@ html.landing-active body {
   justify-content: center;
   background: var(--landing-copper);
   color: var(--landing-stone);
+  font-family: var(--landing-font-sans);
   font-weight: 700;
   padding: 0.55rem 1rem;
   border-radius: 999px;
@@ -147,7 +149,7 @@ html.landing-active body {
 .landing .wordmark span {
   display: block;
   font-family: var(--landing-font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(4.2rem, 16vw, 12.5rem);
   line-height: 0.82;
   letter-spacing: -0.07em;
@@ -399,6 +401,7 @@ html.landing-active body {
 
 .landing .back a {
   color: var(--landing-muted);
+  font-family: var(--landing-font-sans);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

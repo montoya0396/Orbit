@@ -7,7 +7,13 @@ import type {
 import { SPACES_DIRECTORY_PATH } from "@/lib/spaces/paths";
 
 import { sendEmail, type EmailDelivery } from "../mailer";
-import { escapeHtml, type RenderedEmail } from "./layout";
+import {
+  EMAIL_FONT_MONO,
+  EMAIL_FONT_SANS,
+  EMAIL_FONT_SERIF,
+  escapeHtml,
+  type RenderedEmail,
+} from "./layout";
 
 const INK = "#1c1917";
 const MUTED = "#78716c";
@@ -28,9 +34,6 @@ const KIND_COLOR = {
   upcoming: TEAL,
   completed: MUTED,
 } as const;
-
-const MONO = "'IBM Plex Mono',ui-monospace,monospace";
-const SANS = "'Instrument Sans',-apple-system,'Segoe UI',sans-serif";
 
 /** Absolute spaces directory URL from trusted BETTER_AUTH_URL only. */
 function spacesDirectoryUrl(): string {
@@ -76,12 +79,12 @@ function itemRow(
   const weight = todayRow ? "font-weight:600;" : "";
   const kindWeight = todayRow ? "font-weight:500;" : "";
   const kind = showKind
-    ? `<td style="width:92px;padding:8px 8px 8px 16px;font-family:${MONO};font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:${kindColor};${kindWeight}vertical-align:top">${GROUP_LABEL[group.kind]}</td>`
+    ? `<td style="width:92px;padding:8px 8px 8px 16px;font-family:${EMAIL_FONT_MONO};font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:${kindColor};${kindWeight}vertical-align:top">${GROUP_LABEL[group.kind]}</td>`
     : `<td style="width:92px;padding:8px 8px 8px 16px"></td>`;
   return `<tr>
     ${kind}
     <td style="padding:7px 8px;font-size:14px;${weight}color:${INK}">${escapeHtml(item.title)}</td>
-    <td style="width:58px;padding:8px 16px 8px 0;font-family:${MONO};font-size:12px;color:${dateColor};${kindWeight}text-align:right;vertical-align:top">${escapeHtml(dateLabel(group, item.date, today))}</td>
+    <td style="width:58px;padding:8px 16px 8px 0;font-family:${EMAIL_FONT_MONO};font-size:12px;color:${dateColor};${kindWeight}text-align:right;vertical-align:top">${escapeHtml(dateLabel(group, item.date, today))}</td>
   </tr>`;
 }
 
@@ -120,7 +123,7 @@ export function morningBriefEmail(input: {
   const html = `<!doctype html>
 <html lang="en">
   <body style="margin:0;padding:0;background:${BG}">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG};font-family:${SANS};color:${INK}">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG};font-family:${EMAIL_FONT_SERIF};color:${INK}">
       <tr>
         <td style="padding:28px 22px 36px">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto">
@@ -129,12 +132,12 @@ export function morningBriefEmail(input: {
             </tr>
             <tr>
               <td style="background:${PANEL};border:1px solid ${LINE};padding:18px 0 8px">
-                <div style="padding:${labelPadding};font-family:${MONO};font-size:15px;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED}">Morning brief</div>
+                <div style="padding:${labelPadding};font-family:${EMAIL_FONT_MONO};font-size:15px;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED}">Morning brief</div>
                 ${messageHtml}
                 ${spaces}
                 <div style="padding:18px 16px 8px">
                   <!-- The URL arrives percent-encoded, so the href only needs HTML escaping; re-encoding it breaks Better Auth's callbackURL check. -->
-                  <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};font-size:14px;font-weight:600;text-decoration:none">Open Orbit</a>
+                  <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:600;text-decoration:none">Open Orbit</a>
                   <div style="margin:12px 0 8px;font-size:12px;line-height:1.45;color:${MUTED}">${escapeHtml(footer)}</div>
                 </div>
               </td>
