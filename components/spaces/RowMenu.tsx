@@ -192,7 +192,7 @@ export function RowMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => (open ? close() : openMenu())}
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded font-sans text-muted transition-colors hover:bg-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {children ?? (
           <svg
@@ -220,7 +220,7 @@ export function RowMenu({
                 left: position.left,
                 transform: "translateX(-100%)",
               }}
-              className="z-50 min-w-40 overflow-hidden rounded border border-line bg-panel py-1 shadow-[0_12px_32px_rgba(28,25,23,0.12)]"
+              className="z-50 min-w-40 overflow-hidden rounded border border-line bg-panel py-1 font-sans shadow-[0_12px_32px_rgba(28,25,23,0.12)]"
             >
               {items.map((item) => (
                 <button
@@ -232,7 +232,7 @@ export function RowMenu({
                     item.onSelect();
                   }}
                   className={[
-                    "block w-full px-3 py-1.5 text-left text-[0.85rem] font-medium transition-colors focus-visible:outline-none",
+                    "block w-full px-3 py-1.5 text-left text-[0.85rem] font-normal transition-colors focus-visible:outline-none",
                     item.tone === "danger"
                       ? "text-accent hover:bg-accent/10 focus-visible:bg-accent/10"
                       : "text-ink hover:bg-line focus-visible:bg-line",

@@ -108,7 +108,7 @@ export function ShareBar({
       <button
         type="button"
         onClick={() => setDialog({ type: "people" })}
-        className="group flex min-w-0 items-center gap-3 rounded px-1.5 text-left transition-colors hover:bg-page hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="group flex min-w-0 items-center gap-3 rounded px-1.5 text-left font-sans transition-colors hover:bg-page hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label={`People in this Space, ${count} ${count === 1 ? "person" : "people"}`}
       >
         <div className="flex -space-x-2 py-0.5">
@@ -125,14 +125,14 @@ export function ShareBar({
         <button
           type="button"
           onClick={() => setDialog({ type: "activity" })}
-          className="inline-flex items-center rounded border border-line bg-page px-3 py-1.5 text-[0.8rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex items-center rounded border border-line bg-page px-3 py-1.5 font-sans text-[0.8rem] font-bold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           Activity
         </button>
         <button
           type="button"
           onClick={() => setDialog({ type: "reminders" })}
-          className="inline-flex items-center rounded border border-line bg-page px-3 py-1.5 text-[0.8rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex items-center rounded border border-line bg-page px-3 py-1.5 font-sans text-[0.8rem] font-bold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           Reminders
         </button>
@@ -140,7 +140,7 @@ export function ShareBar({
           <button
             type="button"
             onClick={() => setDialog({ type: "invite" })}
-            className="inline-flex items-center gap-1.5 rounded bg-ink px-3 py-1.5 text-[0.8rem] font-semibold text-white transition-colors hover:bg-ink/90"
+            className="inline-flex items-center gap-1.5 rounded bg-ink px-3 py-1.5 font-sans text-[0.8rem] font-bold text-white transition-colors hover:bg-ink/90"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -289,7 +289,7 @@ function Avatar({ name, role }: { name: string; role: ShareBarMember["role"] }) 
     <span
       title={`${name} · ${roleLabel(role)}`}
       aria-label={`${name}, ${roleLabel(role)}`}
-      className="inline-flex size-8 items-center justify-center rounded-full border-2 border-panel bg-accent text-[0.7rem] font-semibold text-white transition group-hover:scale-105 group-hover:border-ink/30"
+      className="inline-flex size-8 items-center justify-center rounded-full border-2 border-panel bg-accent text-[0.7rem] font-bold text-white transition group-hover:scale-105 group-hover:border-ink/30"
     >
       {initials || "?"}
     </span>
@@ -471,7 +471,7 @@ function PeopleDialog({
               type="button"
               onClick={onInvite}
               disabled={pending}
-              className="text-[0.8rem] font-semibold text-ink hover:underline disabled:opacity-50"
+              className="font-sans text-[0.8rem] font-bold text-ink hover:underline disabled:opacity-50"
             >
               Send an invite
             </button>
@@ -508,7 +508,7 @@ function PeopleDialog({
                         type="button"
                         disabled={pending}
                         onClick={() => onResend(pendingInvite.id)}
-                        className="rounded border border-line px-2.5 py-1 text-[0.8rem] font-semibold text-ink hover:border-muted disabled:opacity-50"
+                        className="rounded border border-line px-2.5 py-1 font-sans text-[0.8rem] font-bold text-ink hover:border-muted disabled:opacity-50"
                       >
                         Resend
                       </button>
@@ -522,7 +522,7 @@ function PeopleDialog({
                             email: pendingInvite.email,
                           })
                         }
-                        className="rounded border border-line px-2.5 py-1 text-[0.8rem] font-semibold text-accent hover:border-accent/40 hover:bg-accent/10 disabled:opacity-50"
+                        className="rounded border border-line px-2.5 py-1 font-sans text-[0.8rem] font-bold text-accent hover:border-accent/40 hover:bg-accent/10 disabled:opacity-50"
                       >
                         Cancel
                       </button>
@@ -541,7 +541,7 @@ function PeopleDialog({
             type="button"
             onClick={onLeave}
             disabled={pending}
-            className="text-[0.85rem] font-semibold text-accent hover:underline disabled:opacity-50"
+            className="font-sans text-[0.85rem] font-normal text-accent hover:underline disabled:opacity-50"
           >
             Leave Space
           </button>

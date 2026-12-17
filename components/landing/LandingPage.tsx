@@ -14,7 +14,6 @@ import "./landing.css";
 const SIGNED_IN_CTA = "Open your Space";
 
 type LandingPageProps = {
-  className?: string;
   /**
    * When set, the viewer is signed in: CTAs use this entry URL (Upcoming in
    * their entry Space) instead of Sign Up / Sign in.
@@ -27,7 +26,6 @@ type LandingPageProps = {
 };
 
 export function LandingPage({
-  className,
   enterHref,
   signUpHref,
   signInHref,
@@ -37,7 +35,7 @@ export function LandingPage({
   const primaryLabel = signedIn ? SIGNED_IN_CTA : "Sign Up";
 
   return (
-    <LandingEffects className={className}>
+    <LandingEffects>
       <div className="grain" aria-hidden="true" />
 
       <header className="top">

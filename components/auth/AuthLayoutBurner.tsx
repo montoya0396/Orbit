@@ -26,7 +26,7 @@ export function AuthLayoutBurner({ children }: { children: ReactNode }) {
   return (
     <AuthThemeProvider theme="burner">
       <div
-        className="auth-burner relative min-h-screen overflow-hidden font-sans text-(--auth-butcher)"
+        className="auth-burner relative min-h-screen overflow-hidden font-serif text-(--auth-butcher)"
         style={{
           background: `
             radial-gradient(1200px 700px at 50% 110%, #2c241c 0%, transparent 55%),

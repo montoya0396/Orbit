@@ -8,6 +8,7 @@ import { formatShortCalendarDate } from "@/lib/calendar-date";
 import type { SectionKind } from "@/lib/db/schema";
 import { customSectionPath, spaceSectionPath } from "@/lib/spaces/paths";
 
+import { AssigneeName } from "./AssigneeName";
 import { type DueUrgency } from "./due-urgency";
 import { useUndoToast } from "./UndoToast";
 
@@ -190,12 +191,12 @@ export function UpcomingRow({
                 {kindLine}
               </Link>
               {assigneeName ? (
-                <span className="min-w-0 truncate text-[0.75rem] text-muted">
-                  <span aria-hidden className="mr-1.5">
+                <>
+                  <span aria-hidden className="font-mono text-[0.75rem] text-muted">
                     ·
                   </span>
-                  {assigneeName}
-                </span>
+                  <AssigneeName name={assigneeName} className="text-[0.75rem]" />
+                </>
               ) : null}
             </div>
           </div>
@@ -211,7 +212,7 @@ export function UpcomingRow({
               disabled={acknowledged || pending}
               onClick={complete}
               className={[
-                "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-2 py-0.5 text-[0.72rem] font-semibold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-2 py-0.5 font-sans text-[0.72rem] font-bold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 acknowledged
                   ? "border-teal bg-teal text-white"
                   : "border-line bg-panel hover:border-muted",

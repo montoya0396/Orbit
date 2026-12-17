@@ -40,7 +40,7 @@ export function CompletedTasksSection({
         type="button"
         aria-expanded={showSection}
         onClick={() => setShowSection((visible) => !visible)}
-        className="text-[0.85rem] font-semibold text-muted underline-offset-2 hover:text-ink hover:underline"
+        className="font-sans text-[0.85rem] font-normal text-muted underline-offset-2 hover:text-ink hover:underline"
       >
         {showSection ? "Hide completed" : `Show completed (${tasks.length})`}
       </button>

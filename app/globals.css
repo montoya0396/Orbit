@@ -45,8 +45,9 @@
   --color-teal: var(--teal);
   --color-blue: var(--blue);
   --color-sidebar: var(--sidebar);
-  --font-sans: var(--font-instrument-sans);
+  --font-serif: var(--font-ibm-plex-serif);
   --font-mono: var(--font-ibm-plex-mono);
+  --font-sans: var(--font-pt-sans);
 }
 
 html {
@@ -55,7 +56,7 @@ html {
 }
 
 body {
-  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
   color: var(--ink);
   background:
     repeating-linear-gradient(

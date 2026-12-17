@@ -6,6 +6,11 @@ const PANEL = "#fffdf9";
 const BG = "#f6f1e8";
 const ACCENT = "#c2410c";
 
+/** Named faces for email clients, which ignore app CSS variables. */
+export const EMAIL_FONT_SERIF = "'IBM Plex Serif',ui-serif,Georgia,serif";
+export const EMAIL_FONT_MONO = "'IBM Plex Mono',ui-monospace,monospace";
+export const EMAIL_FONT_SANS = "'PT Sans',-apple-system,'Segoe UI',sans-serif";
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -41,7 +46,7 @@ export function renderEmail(
 
   const html = `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:${BG};font-family:'Instrument Sans',-apple-system,'Segoe UI',sans-serif">
+  <body style="margin:0;padding:24px;background:${BG};font-family:${EMAIL_FONT_SERIF}">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto">
       <tr>
         <td style="padding:0 4px 14px;font-size:18px;font-weight:700;letter-spacing:-0.03em;color:${INK}">
@@ -54,7 +59,7 @@ export function renderEmail(
           ${paragraphs}
           <p style="margin:20px 0 4px">
             <!-- The URL arrives percent-encoded, so the href only needs HTML escaping; re-encoding it breaks Better Auth's callbackURL check. -->
-            <a href="${escapeHtml(body.action.url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};border-radius:4px;font-size:14px;font-weight:600;text-decoration:none">${escapeHtml(body.action.label)}</a>
+            <a href="${escapeHtml(body.action.url)}" style="display:inline-block;padding:10px 18px;background:${INK};color:${PANEL};border-radius:4px;font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:700;text-decoration:none">${escapeHtml(body.action.label)}</a>
           </p>
           <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:${MUTED}">${escapeHtml(body.footer)}</p>
         </td>

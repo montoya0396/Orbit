@@ -13,7 +13,6 @@ if (typeof window !== "undefined") {
 }
 
 type LandingEffectsProps = {
-  className?: string;
   children: ReactNode;
 };
 
@@ -21,7 +20,7 @@ type LandingEffectsProps = {
  * Client boundary for marketing motion: Lenis, ScrollTrigger pin/scrub, hero
  * intro, and `landing-active` on documentElement. Markup stays in the RSC parent.
  */
-export function LandingEffects({ className, children }: LandingEffectsProps) {
+export function LandingEffects({ children }: LandingEffectsProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -127,7 +126,7 @@ export function LandingEffects({ className, children }: LandingEffectsProps) {
   return (
     <div
       ref={rootRef}
-      className={["landing", className].filter(Boolean).join(" ")}
+      className="landing"
     >
       {children}
     </div>

@@ -59,13 +59,13 @@ export function SpaceLayout({
               {current?.label ?? "Orbit"}
             </h1>
             {current ? (
-              <p className="mt-1 text-[0.95rem] text-muted">{current.sub}</p>
+              <p className="mt-1 font-mono text-[0.95rem] text-muted">{current.sub}</p>
             ) : null}
           </header>
           <button
             type="button"
             aria-label="Open spaces"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5 text-[0.8rem] font-semibold transition-colors hover:border-muted hover:bg-panel/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5 font-sans text-[0.8rem] font-bold transition-colors hover:border-muted hover:bg-panel/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
             onClick={openSidebar}
           >
             <svg

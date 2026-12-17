@@ -130,7 +130,7 @@ export function ComposeBar({
                 type="submit"
                 pending={pending}
                 disabled={!title.trim()}
-                className="rounded bg-ink px-[0.9rem] py-[0.4rem] text-[0.8rem] font-semibold text-white hover:bg-[#3a3631] disabled:opacity-50"
+                className="rounded bg-ink px-[0.9rem] py-[0.4rem] text-[0.8rem] font-bold text-white hover:bg-[#3a3631] disabled:opacity-50"
               >
                 Add
               </Button>
@@ -186,7 +186,7 @@ export function ComposeBar({
                 type="submit"
                 pending={pending}
                 disabled={!title.trim()}
-                className="justify-self-end rounded bg-ink px-[0.9rem] py-[0.4rem] text-[0.8rem] font-semibold text-white hover:bg-[#3a3631] disabled:opacity-50 sm:justify-self-auto"
+                className="justify-self-end rounded bg-ink px-[0.9rem] py-[0.4rem] text-[0.8rem] font-bold text-white hover:bg-[#3a3631] disabled:opacity-50 sm:justify-self-auto"
               >
                 Add
               </Button>

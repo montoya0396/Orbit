@@ -229,7 +229,7 @@ export function MonthlyRow({
             disabled={pending}
             onClick={complete}
             className={[
-              "inline-flex shrink-0 items-center rounded border px-2.5 py-1 text-[0.75rem] font-semibold leading-none",
+              "inline-flex shrink-0 items-center rounded border px-2.5 py-1 font-sans text-[0.75rem] font-bold leading-none",
               done
                 ? "border-teal bg-teal text-white"
                 : "border-line bg-panel hover:border-muted",
@@ -308,7 +308,7 @@ export function MonthlyRow({
               type="submit"
               pending={pending}
               pendingLabel="Saving…"
-              className="rounded bg-ink px-[0.75rem] py-[0.32rem] text-[0.76rem] font-semibold text-white hover:bg-[#3a3631] disabled:opacity-50"
+              className="rounded bg-ink px-[0.75rem] py-[0.32rem] text-[0.76rem] font-bold text-white hover:bg-[#3a3631] disabled:opacity-50"
             >
               Save
             </Button>
@@ -316,7 +316,7 @@ export function MonthlyRow({
               type="button"
               onClick={cancelEdit}
               disabled={pending}
-              className="rounded bg-transparent px-[0.45rem] py-[0.32rem] text-[0.76rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+              className="rounded bg-transparent px-[0.45rem] py-[0.32rem] font-sans text-[0.76rem] font-normal text-muted hover:text-ink disabled:opacity-50"
             >
               Cancel
             </button>

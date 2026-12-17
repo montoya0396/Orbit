@@ -8,7 +8,7 @@ import { useActiveSpace } from "./ActiveSpaceProvider";
 import { DialogField } from "./Dialog";
 
 const selectBase =
-  "w-full rounded border border-line bg-panel outline-none focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
+  "w-full rounded border border-line bg-panel font-sans outline-none focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
 
 export function AssigneePicker({
   value,

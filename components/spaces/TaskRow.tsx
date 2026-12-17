@@ -203,7 +203,7 @@ export function TaskRow({
             disabled={pending}
             onClick={toggle}
             className={[
-              "grid size-5 shrink-0 place-items-center rounded border text-[0.7rem] font-bold",
+              "grid size-5 shrink-0 place-items-center rounded border font-sans text-[0.7rem] font-bold",
               shownCompleted
                 ? "border-accent bg-accent text-white"
                 : "border-line bg-panel hover:border-muted",
@@ -292,7 +292,7 @@ export function TaskRow({
               type="submit"
               pending={pending}
               pendingLabel="Saving…"
-              className="rounded bg-ink px-[0.75rem] py-[0.32rem] text-[0.76rem] font-semibold text-white hover:bg-[#3a3631] disabled:opacity-50"
+              className="rounded bg-ink px-[0.75rem] py-[0.32rem] text-[0.76rem] font-bold text-white hover:bg-[#3a3631] disabled:opacity-50"
             >
               Save
             </Button>
@@ -300,7 +300,7 @@ export function TaskRow({
               type="button"
               onClick={cancelEdit}
               disabled={pending}
-              className="rounded bg-transparent px-[0.45rem] py-[0.32rem] text-[0.76rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+              className="rounded bg-transparent px-[0.45rem] py-[0.32rem] font-sans text-[0.76rem] font-normal text-muted hover:text-ink disabled:opacity-50"
             >
               Cancel
             </button>

@@ -74,7 +74,7 @@ function PadItem({
 export function AuthLayoutPad({ children }: { children: ReactNode }) {
   return (
     <AuthThemeProvider theme="pad">
-      <div className="auth-pad min-h-screen bg-(--auth-linen) font-sans text-(--auth-ink)">
+      <div className="auth-pad min-h-screen bg-(--auth-linen) font-serif text-(--auth-ink)">
         <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
           <HouseholdPad />
           <div className="flex min-h-screen flex-col items-center justify-center bg-(--auth-panel) px-5 py-10 sm:px-8 lg:items-start lg:border-l lg:border-[color-mix(in_srgb,var(--auth-ink)_8%,transparent)] lg:px-10 lg:py-12">

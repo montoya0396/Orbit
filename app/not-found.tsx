@@ -10,11 +10,11 @@ export default function NotFound() {
         Page not found
       </h1>
       <p className="mt-2 text-[0.95rem] text-muted">
-        That route does not exist in Orbit.
+        This page does not exist in Orbit.
       </p>
       <Link
         href="/"
-        className="mt-6 w-fit rounded bg-ink px-4 py-2.5 text-[0.85rem] font-semibold text-white"
+        className="mt-6 w-fit rounded bg-ink px-4 py-2.5 font-sans text-[0.85rem] font-bold text-white"
       >
         Back to agenda
       </Link>
