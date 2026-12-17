@@ -191,6 +191,7 @@ export async function buildMorningBrief(
           inArray(activity.spaceId, spaceIds),
           eq(activity.action, "completed"),
           inArray(activity.entityType, ["task", "monthly"]),
+          isNull(activity.undoneAt),
           gte(activity.createdAt, completedSince),
           lte(activity.createdAt, now),
         ),

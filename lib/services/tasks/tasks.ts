@@ -325,6 +325,7 @@ export async function toggleTask(
         actorUserId: input.userId,
         entityId: toggled.id,
         title: toggled.title,
+        now,
       });
     }
     return toggled;

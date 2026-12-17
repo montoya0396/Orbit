@@ -925,7 +925,8 @@ describe("Task services", () => {
       spaceId: space.id,
       taskId: created.id,
     });
-    const reopenedRows = addedActivity(beforeReopen, await activityFor(created.id));
+    const afterReopen = await activityFor(created.id);
+    const reopenedRows = addedActivity(beforeReopen, afterReopen);
     expect(reopened.completedAt).toBeNull();
     expect(reopenedRows).toHaveLength(1);
     expect(reopenedRows[0]).toMatchObject({
@@ -933,6 +934,11 @@ describe("Task services", () => {
       actorUserId: editor.id,
       details: { title: "Toggle me" },
     });
+    expect(
+      afterReopen
+        .filter((row) => row.action === "completed")
+        .every((row) => row.undoneAt !== null),
+    ).toBe(true);
   });
 
   it("records completed again when a Task is already complete, and records reopened", async () => {
@@ -972,7 +978,13 @@ describe("Task services", () => {
       taskId: created.id,
     });
     expect(reopened.completedAt).toBeNull();
-    const reopenedRows = (await activityFor(created.id)).filter(
+    const rowsAfterReopen = await activityFor(created.id);
+    expect(
+      rowsAfterReopen
+        .filter((row) => row.action === "completed")
+        .every((row) => row.undoneAt !== null),
+    ).toBe(true);
+    const reopenedRows = rowsAfterReopen.filter(
       (row) => row.action === "reopened",
     );
     expect(reopenedRows).toHaveLength(1);

@@ -481,7 +481,7 @@ export const activity = pgTable(
     period: date("period"),
     /** Insert-only snapshot. No check constraint; the service owns the shape. */
     details: jsonb("details").notNull().default({}),
-    /** Null until Monthly undo. Details stay insert-only; this is the undo mark. */
+    /** Null until Monthly undo or Task reopen. Details stay insert-only; this is the undo mark. */
     undoneAt: timestamp("undone_at", { withTimezone: true }),
     createdAt,
   },
