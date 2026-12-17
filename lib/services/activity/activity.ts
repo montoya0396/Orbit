@@ -222,25 +222,21 @@ export async function recordCompletedActivity(
 }
 
 /**
- * Marks every standing Task completion as undone, then records a reopened
- * Activity. Used so Morning brief and Activity reads stop treating those
- * rows as finished. Does not check membership; the caller holds the
- * transaction.
+ * Marks every standing Task completion as undone. Matches Monthly undo: the
+ * completion row stays, `undone_at` is set, and no `reopened` row is written.
+ * Does not check membership; the caller holds the transaction.
  */
-export async function recordReopenedActivity(
+export async function markTaskCompletionsUndone(
   executor: OrbitExecutor,
   input: {
     spaceId: string;
-    actorUserId: string;
     entityId: string;
-    title: string;
     now?: Date;
   },
 ): Promise<void> {
-  const now = input.now ?? new Date();
   await executor
     .update(activity)
-    .set({ undoneAt: now })
+    .set({ undoneAt: input.now ?? new Date() })
     .where(
       and(
         eq(activity.spaceId, input.spaceId),
@@ -250,14 +246,6 @@ export async function recordReopenedActivity(
         isNull(activity.undoneAt),
       ),
     );
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.actorUserId,
-    entityType: "task",
-    entityId: input.entityId,
-    action: "reopened",
-    details: { title: input.title },
-  });
 }
 
 /**

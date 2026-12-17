@@ -10,12 +10,12 @@ import {
   listActivity,
   listEntityActivity,
   listMonthlyCompletions,
+  markTaskCompletionsUndone,
   recordActivity,
   recordCompletedActivity,
   recordCreatedActivity,
   recordDeletedActivity,
   recordMovedActivity,
-  recordReopenedActivity,
   recordUpdateActivity,
   type ActivityDetails,
   type ActivityFieldChange,
@@ -661,31 +661,7 @@ describe("typed activity writers", () => {
     });
   });
 
-  it("recordReopenedActivity stamps task reopened with title", async () => {
-    const { actor, space } = await seedSpace();
-    const entityId = randomUUID();
-
-    await recordReopenedActivity(testDb, {
-      spaceId: space.id,
-      actorUserId: actor.id,
-      entityId,
-      title: "Paint colours",
-    });
-
-    const [row] = await testDb
-      .select()
-      .from(activity)
-      .where(eq(activity.entityId, entityId));
-
-    expect(row).toMatchObject({
-      entityType: "task",
-      action: "reopened",
-      period: null,
-      details: { title: "Paint colours" },
-    });
-  });
-
-  it("recordReopenedActivity marks only standing Task completions undone", async () => {
+  it("markTaskCompletionsUndone marks only standing Task completions", async () => {
     const { actor, space } = await seedSpace();
     const entityId = randomUUID();
     const otherEntityId = randomUUID();
@@ -734,11 +710,9 @@ describe("typed activity writers", () => {
       details: { title: "Earlier reopen" },
     });
 
-    await recordReopenedActivity(testDb, {
+    await markTaskCompletionsUndone(testDb, {
       spaceId: space.id,
-      actorUserId: actor.id,
       entityId,
-      title: "Paint colours",
       now,
     });
 
@@ -761,7 +735,7 @@ describe("typed activity writers", () => {
     ).toBe(alreadyUndoneAt.getTime());
     expect(
       targetRows.filter((row) => row.action === "reopened"),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
 
     const [otherRow] = await testDb
       .select()
@@ -1156,7 +1130,7 @@ describe("activity reads", () => {
     );
   });
 
-  it("hides undone Task completions after reopen and keeps reopened", async () => {
+  it("hides undone Task completions after reopen without a reopened row", async () => {
     const { owner, reader, home, sections } = await seedMembers();
     const painted = await createTask(testDb, {
       userId: owner.id,
@@ -1182,12 +1156,12 @@ describe("activity reads", () => {
       entityId: painted.id,
     });
 
-    expect(page.entries.map((entry) => entry.action)).toEqual([
-      "reopened",
-      "created",
-    ]);
+    expect(page.entries.map((entry) => entry.action)).toEqual(["created"]);
     expect(
       page.entries.every((entry) => entry.action !== "completed"),
+    ).toBe(true);
+    expect(
+      page.entries.every((entry) => entry.action !== "reopened"),
     ).toBe(true);
   });
 

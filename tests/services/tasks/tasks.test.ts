@@ -895,7 +895,7 @@ describe("Task services", () => {
     expect(await activityFor(created.id)).toEqual(beforeSame);
   });
 
-  it("records toggle as completed or reopened from the returned completedAt", async () => {
+  it("records toggle as completed and marks completions undone on reopen", async () => {
     const { space, sections, editor } = await seedSpace();
     const created = await createTask(testDb, {
       userId: editor.id,
@@ -926,22 +926,20 @@ describe("Task services", () => {
       taskId: created.id,
     });
     const afterReopen = await activityFor(created.id);
-    const reopenedRows = addedActivity(beforeReopen, afterReopen);
+    const addedOnReopen = addedActivity(beforeReopen, afterReopen);
     expect(reopened.completedAt).toBeNull();
-    expect(reopenedRows).toHaveLength(1);
-    expect(reopenedRows[0]).toMatchObject({
-      action: "reopened",
-      actorUserId: editor.id,
-      details: { title: "Toggle me" },
-    });
+    expect(addedOnReopen).toHaveLength(0);
     expect(
       afterReopen
         .filter((row) => row.action === "completed")
         .every((row) => row.undoneAt !== null),
     ).toBe(true);
+    expect(
+      afterReopen.every((row) => row.action !== "reopened"),
+    ).toBe(true);
   });
 
-  it("records completed again when a Task is already complete, and records reopened", async () => {
+  it("records completed again when a Task is already complete, and marks them undone on reopen", async () => {
     const { space, sections, editor } = await seedSpace();
     const created = await createTask(testDb, {
       userId: editor.id,
@@ -984,16 +982,9 @@ describe("Task services", () => {
         .filter((row) => row.action === "completed")
         .every((row) => row.undoneAt !== null),
     ).toBe(true);
-    const reopenedRows = rowsAfterReopen.filter(
-      (row) => row.action === "reopened",
-    );
-    expect(reopenedRows).toHaveLength(1);
-    expect(reopenedRows[0]).toMatchObject({
-      actorUserId: editor.id,
-      entityType: "task",
-      entityId: created.id,
-      details: { title: "Stay completed" },
-    });
+    expect(
+      rowsAfterReopen.every((row) => row.action !== "reopened"),
+    ).toBe(true);
   });
 
   it("records a move with Section ids and names, and skips a same-Section move", async () => {

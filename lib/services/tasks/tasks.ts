@@ -11,11 +11,11 @@ import {
 import { MAX_TITLE_LENGTH } from "@/lib/content-limits";
 import { DomainError } from "@/lib/domain-error";
 import {
+  markTaskCompletionsUndone,
   recordCompletedActivity,
   recordCreatedActivity,
   recordDeletedActivity,
   recordMovedActivity,
-  recordReopenedActivity,
   recordUpdateActivity,
   taskActivityChanges,
 } from "@/lib/services/activity/activity";
@@ -279,11 +279,9 @@ export async function reopenTask(
       throw new TaskError("TASK_NOT_FOUND", "Task was not found");
     }
 
-    await recordReopenedActivity(tx, {
+    await markTaskCompletionsUndone(tx, {
       spaceId: input.spaceId,
-      actorUserId: input.userId,
       entityId: reopened.id,
-      title: reopened.title,
     });
     return reopened;
   });
@@ -320,11 +318,9 @@ export async function toggleTask(
         title: toggled.title,
       });
     } else {
-      await recordReopenedActivity(tx, {
+      await markTaskCompletionsUndone(tx, {
         spaceId: input.spaceId,
-        actorUserId: input.userId,
         entityId: toggled.id,
-        title: toggled.title,
         now,
       });
     }
