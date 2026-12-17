@@ -110,7 +110,7 @@ export function NoteRow({
                 type="button"
                 onClick={cancelEdit}
                 disabled={pending}
-                className="rounded border-0 bg-transparent px-[0.55rem] py-[0.32rem] text-[0.76rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+                className="rounded border-0 bg-transparent px-[0.55rem] py-[0.32rem] font-sans text-[0.76rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
               >
                 Cancel
               </button>

@@ -90,7 +90,7 @@ export function MorningBriefSwitch({
             type="button"
             onClick={openPicker}
             disabled={pending}
-            className="inline-flex items-center rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             {hourLabel(current.hour)}
           </button>
@@ -101,7 +101,7 @@ export function MorningBriefSwitch({
           aria-checked={current.enabled}
           disabled={pending}
           onClick={current.enabled ? turnOff : openPicker}
-          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-[0.7rem] py-[0.42rem] font-sans text-[0.78rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
           Morning brief
           <span
@@ -144,7 +144,7 @@ export function MorningBriefSwitch({
               id="morning-brief-hour"
               value={hour}
               onChange={(event) => setHour(Number(event.target.value))}
-              className="w-full rounded border border-line bg-panel px-3 py-2 text-[0.92rem] text-ink outline-none focus:border-accent"
+              className="w-full rounded border border-line bg-panel px-3 py-2 font-sans text-[0.92rem] text-ink outline-none focus:border-accent"
             >
               {HOURS.map((value) => (
                 <option key={value} value={value}>

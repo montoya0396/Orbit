@@ -31,7 +31,7 @@ export function Button({
       data-pending={pending ? "" : undefined}
       className={[
         className,
-        "pending-underline relative overflow-hidden",
+        "pending-underline relative overflow-hidden font-sans",
         pending ? "cursor-progress !opacity-100" : "",
       ]
         .filter(Boolean)

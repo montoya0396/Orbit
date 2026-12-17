@@ -32,7 +32,7 @@ export default function Error({
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-6 w-fit rounded bg-ink px-4 py-2.5 text-[0.85rem] font-semibold text-white"
+        className="mt-6 w-fit rounded bg-ink px-4 py-2.5 font-sans text-[0.85rem] font-semibold text-white"
       >
         Try again
       </button>

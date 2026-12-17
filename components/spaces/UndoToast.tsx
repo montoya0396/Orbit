@@ -307,7 +307,7 @@ function UndoToastPanel({
                   type="button"
                   onClick={() => onDismiss(toast.id)}
                   disabled={pending}
-                  className="rounded px-2 py-1.5 text-[0.78rem] font-semibold text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                  className="rounded px-2 py-1.5 font-sans text-[0.78rem] font-semibold text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
                 >
                   Dismiss
                 </button>

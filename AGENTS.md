@@ -16,6 +16,7 @@ Household-first coordination app for day-to-day to-dos and recurring monthly obl
 - Hourly Morning brief sending is `listEnabledMorningBriefUserIds` and `deliverMorningBrief` in `lib/services/morning-brief/delivery.ts`, called from `sendMorningBriefs` in `lib/inngest/send-morning-briefs.ts`. The saved-timezone hour is `hourInTimeZone` in `lib/calendar-date.ts`.
 - The Personal Space is created by `ensurePersonalSpace` in Better Auth's `databaseHooks.session.create.before` in `lib/auth/config.ts`. Pages, the sidebar, and the Spaces API only list.
 - Shared Google font setups live in `lib/fonts.ts`. Apply `fontVariables` on `<html>`. Do not add a second `next/font` config.
+- App type roles: `font-serif` is primary text (the body default), `font-mono` is secondary text, and `font-sans` (PT Sans) is clickables only. Add `font-sans` on shared controls so callers inherit it. Kind lines and dates that already use `font-mono` stay mono. Landing CSS and email templates are a separate pass.
 
 ## Schema
 

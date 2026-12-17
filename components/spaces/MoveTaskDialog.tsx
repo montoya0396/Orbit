@@ -94,7 +94,7 @@ export function MoveTaskDialog({
         {destinations.map((destination) => (
           <label
             key={destination.id}
-            className="flex cursor-pointer items-center gap-2 text-[0.9rem] text-ink"
+            className="flex cursor-pointer items-center gap-2 font-sans text-[0.9rem] text-ink"
           >
             <input
               type="radio"

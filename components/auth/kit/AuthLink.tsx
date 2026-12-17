@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import { useAuthTheme } from "./use-auth-theme";
 
 const accentLink = {
-  pad: "font-bold text-[var(--auth-clay)] hover:underline",
-  burner: "font-bold text-[var(--auth-copper)] hover:underline",
+  pad: "font-sans font-bold text-[var(--auth-clay)] hover:underline",
+  burner: "font-sans font-bold text-[var(--auth-copper)] hover:underline",
 } as const;
 
 const mutedLink = {
-  pad: "font-medium text-[var(--auth-muted)] hover:text-[var(--auth-ink)]",
+  pad: "font-sans font-medium text-[var(--auth-muted)] hover:text-[var(--auth-ink)]",
   burner:
-    "font-medium text-[color-mix(in_srgb,var(--auth-ink)_55%,var(--auth-ash))] hover:text-[var(--auth-ink)]",
+    "font-sans font-medium text-[color-mix(in_srgb,var(--auth-ink)_55%,var(--auth-ash))] hover:text-[var(--auth-ink)]",
 } as const;
 
 export function AuthLink({

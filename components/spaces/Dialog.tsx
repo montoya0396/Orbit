@@ -152,7 +152,7 @@ export function Dialog({
             type="button"
             onClick={onClose}
             disabled={pending}
-            className="rounded px-3 py-1.5 text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+            className="rounded px-3 py-1.5 font-sans text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
           >
             Cancel
           </button>
@@ -215,7 +215,7 @@ export function PanelDialog({
           onClick={onClose}
           disabled={pending}
           aria-label="Close"
-          className="rounded px-2 py-1 text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
+          className="rounded px-2 py-1 font-sans text-[0.85rem] font-semibold text-muted hover:text-ink disabled:opacity-50"
         >
           Close
         </button>
@@ -261,13 +261,15 @@ export function DialogRadioPills<T extends string>({
 }: DialogRadioPillsProps<T>) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[0.8rem] font-semibold text-muted">{label}</span>
+      <span className="font-mono text-[0.8rem] font-semibold text-muted">
+        {label}
+      </span>
       <div className="flex gap-2">
         {options.map((option) => (
           <label
             key={option.value}
             className={[
-              "flex-1 cursor-pointer rounded border px-2 py-2 text-center text-[0.85rem]",
+              "flex-1 cursor-pointer rounded border px-2 py-2 text-center font-sans text-[0.85rem]",
               value === option.value
                 ? "border-accent bg-accent/10 font-semibold text-ink"
                 : "border-line bg-panel text-muted hover:border-muted",
@@ -302,7 +304,10 @@ export function DialogField({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-[0.8rem] font-semibold text-muted">
+      <label
+        htmlFor={htmlFor}
+        className="font-mono text-[0.8rem] font-semibold text-muted"
+      >
         {label}
       </label>
       {children}

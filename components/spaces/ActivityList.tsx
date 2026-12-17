@@ -67,7 +67,7 @@ export function ActivityList({
           type="button"
           onClick={onLoadEarlier}
           disabled={pending}
-          className="mt-3 rounded border border-line bg-page px-3 py-1.5 text-[0.8rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+          className="mt-3 rounded border border-line bg-page px-3 py-1.5 font-sans text-[0.8rem] font-semibold text-ink transition-colors hover:border-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
         >
           Load earlier
         </button>
