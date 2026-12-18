@@ -10,17 +10,22 @@ import {
   listActivity,
   listEntityActivity,
   listMonthlyCompletions,
+  markTaskCompletionsUndone,
   recordActivity,
   recordCompletedActivity,
   recordCreatedActivity,
   recordDeletedActivity,
   recordMovedActivity,
-  recordReopenedActivity,
   recordUpdateActivity,
   type ActivityDetails,
   type ActivityFieldChange,
 } from "@/lib/services/activity/activity";
 import { completeMonthly, createMonthly } from "@/lib/services/monthlies/monthlies";
+import {
+  completeTask,
+  createTask,
+  reopenTask,
+} from "@/lib/services/tasks/tasks";
 
 import { expectPostgresConstraint } from "../../setup/assertions";
 import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
@@ -656,28 +661,90 @@ describe("typed activity writers", () => {
     });
   });
 
-  it("recordReopenedActivity stamps task reopened with title", async () => {
+  it("markTaskCompletionsUndone marks only standing Task completions", async () => {
     const { actor, space } = await seedSpace();
     const entityId = randomUUID();
+    const otherEntityId = randomUUID();
+    const now = new Date("2026-03-14T18:00:00.000Z");
+    const alreadyUndoneAt = new Date("2026-03-10T12:00:00.000Z");
 
-    await recordReopenedActivity(testDb, {
+    await recordCompletedActivity(testDb, {
       spaceId: space.id,
       actorUserId: actor.id,
+      entityType: "task",
       entityId,
       title: "Paint colours",
     });
+    await recordCompletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      title: "Paint colours",
+    });
+    const [alreadyUndone] = await testDb
+      .insert(activity)
+      .values({
+        spaceId: space.id,
+        actorUserId: actor.id,
+        entityType: "task",
+        entityId,
+        action: "completed",
+        details: { title: "Paint colours" },
+        undoneAt: alreadyUndoneAt,
+      })
+      .returning();
+    await recordCompletedActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId: otherEntityId,
+      title: "Other task",
+    });
+    await recordActivity(testDb, {
+      spaceId: space.id,
+      actorUserId: actor.id,
+      entityType: "task",
+      entityId,
+      action: "updated",
+      details: { title: "Paint colours" },
+    });
 
-    const [row] = await testDb
+    await markTaskCompletionsUndone(testDb, {
+      spaceId: space.id,
+      entityId,
+      now,
+    });
+
+    const targetRows = await testDb
       .select()
       .from(activity)
       .where(eq(activity.entityId, entityId));
+    const standingCompletions = targetRows.filter(
+      (row) =>
+        row.action === "completed" && row.id !== alreadyUndone!.id,
+    );
+    expect(standingCompletions).toHaveLength(2);
+    expect(
+      standingCompletions.every(
+        (row) => row.undoneAt?.getTime() === now.getTime(),
+      ),
+    ).toBe(true);
+    expect(
+      targetRows.find((row) => row.id === alreadyUndone!.id)?.undoneAt?.getTime(),
+    ).toBe(alreadyUndoneAt.getTime());
+    expect(
+      targetRows.filter((row) => row.action === "updated"),
+    ).toHaveLength(1);
+    expect(
+      targetRows.find((row) => row.action === "updated")?.undoneAt,
+    ).toBeNull();
 
-    expect(row).toMatchObject({
-      entityType: "task",
-      action: "reopened",
-      period: null,
-      details: { title: "Paint colours" },
-    });
+    const [otherRow] = await testDb
+      .select()
+      .from(activity)
+      .where(eq(activity.entityId, otherEntityId));
+    expect(otherRow?.undoneAt).toBeNull();
   });
 
   it("recordMovedActivity stamps task moved with section details", async () => {
@@ -740,7 +807,13 @@ describe("activity reads", () => {
       userId: reader.id,
       role: "read-only",
     });
-    return { owner, reader, outsider, home: seeded.space };
+    return {
+      owner,
+      reader,
+      outsider,
+      home: seeded.space,
+      sections: seeded.sections,
+    };
   }
 
   async function insertActivity(input: {
@@ -1058,6 +1131,38 @@ describe("activity reads", () => {
     expect(page.entries.every((entry) => entry.spaceId === home.id)).toBe(
       true,
     );
+  });
+
+  it("hides undone Task completions after reopen", async () => {
+    const { owner, reader, home, sections } = await seedMembers();
+    const painted = await createTask(testDb, {
+      userId: owner.id,
+      spaceId: home.id,
+      sectionId: sections.daily.id,
+      title: "Paint colours",
+    });
+    await completeTask(testDb, {
+      userId: owner.id,
+      spaceId: home.id,
+      taskId: painted.id,
+    });
+    await reopenTask(testDb, {
+      userId: owner.id,
+      spaceId: home.id,
+      taskId: painted.id,
+    });
+
+    const page = await listEntityActivity(testDb, {
+      userId: reader.id,
+      spaceId: home.id,
+      entityType: "task",
+      entityId: painted.id,
+    });
+
+    expect(page.entries.map((entry) => entry.action)).toEqual(["created"]);
+    expect(
+      page.entries.every((entry) => entry.action !== "completed"),
+    ).toBe(true);
   });
 
   it("returns Monthly completions newest first", async () => {

@@ -222,26 +222,30 @@ export async function recordCompletedActivity(
 }
 
 /**
- * Records a reopened Activity for a Task. Does not check membership; the
+ * Marks every standing Task completion as undone. Matches Monthly undo: the
+ * completion row stays and `undone_at` is set. Does not check membership; the
  * caller holds the transaction.
  */
-export async function recordReopenedActivity(
+export async function markTaskCompletionsUndone(
   executor: OrbitExecutor,
   input: {
     spaceId: string;
-    actorUserId: string;
     entityId: string;
-    title: string;
+    now?: Date;
   },
 ): Promise<void> {
-  await recordActivity(executor, {
-    spaceId: input.spaceId,
-    actorUserId: input.actorUserId,
-    entityType: "task",
-    entityId: input.entityId,
-    action: "reopened",
-    details: { title: input.title },
-  });
+  await executor
+    .update(activity)
+    .set({ undoneAt: input.now ?? new Date() })
+    .where(
+      and(
+        eq(activity.spaceId, input.spaceId),
+        eq(activity.entityId, input.entityId),
+        eq(activity.entityType, "task"),
+        eq(activity.action, "completed"),
+        isNull(activity.undoneAt),
+      ),
+    );
 }
 
 /**
@@ -498,7 +502,7 @@ async function queryActivity(
     .where(
       and(
         eq(activity.spaceId, query.spaceId),
-        // Undone Monthly completions are not history of a finished period.
+        // Undone completions (Monthly undo or Task reopen) are not history.
         isNull(activity.undoneAt),
         query.entityType
           ? eq(activity.entityType, query.entityType)

@@ -33,12 +33,13 @@ export function formatActivitySentence(
         return `${actor} completed ${title} for ${formatShortCalendarDate(entry.period)}`;
       }
       return `${actor} completed ${title}`;
-    case "reopened":
-      return `${actor} reopened ${title}`;
     case "moved":
       return `${actor} moved ${title} to ${movedSectionName(entry)}`;
     case "deleted":
       return `${actor} deleted ${title}`;
+    case "reopened":
+      // Enum kept for Postgres compatibility; rows are deleted by migration 0015.
+      return `${actor} updated ${title}`;
     default: {
       const unexpected: never = entry.action;
       return unexpected;

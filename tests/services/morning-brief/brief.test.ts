@@ -7,10 +7,19 @@ import { createSpaceWithSystemSections, type SeededSpace } from "@/lib/db/seed";
 import { activity, spaceMember } from "@/lib/db/schema";
 import { recordActivity } from "@/lib/services/activity/activity";
 import { buildMorningBrief } from "@/lib/services/morning-brief/brief";
-import { createMonthly } from "@/lib/services/monthlies/monthlies";
+import {
+  completeMonthly,
+  createMonthly,
+  undoMonthlyCompletion,
+} from "@/lib/services/monthlies/monthlies";
 import { createNote } from "@/lib/services/notes/notes";
 import { createCustomSection } from "@/lib/services/sections/sections";
-import { completeTask, createTask, deleteTask } from "@/lib/services/tasks/tasks";
+import {
+  completeTask,
+  createTask,
+  deleteTask,
+  reopenTask,
+} from "@/lib/services/tasks/tasks";
 
 import { migrateTestDb, testDb, truncateAll } from "../../setup/db";
 import { createUser } from "../../setup/fixtures";
@@ -713,6 +722,159 @@ describe("Morning brief", () => {
       ],
       overdue: { count: 1, oldestDays: 1 },
       dueToday: true,
+    });
+  });
+
+  it("lists a Task once after repeated complete and undo", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const home = await ownSpace(owner.id);
+    const painted = await addTask(owner.id, home, "Paint", null);
+
+    for (let i = 0; i < 3; i += 1) {
+      await completeTask(testDb, {
+        userId: owner.id,
+        spaceId: home.space.id,
+        taskId: painted.id,
+      });
+      if (i < 2) {
+        await reopenTask(testDb, {
+          userId: owner.id,
+          spaceId: home.space.id,
+          taskId: painted.id,
+        });
+      }
+    }
+    await stampCompleted(painted.id, "2026-03-14T18:00:00.000Z");
+
+    await expect(
+      buildMorningBrief(testDb, owner.id, CHICAGO_NOW),
+    ).resolves.toEqual({
+      spaces: [
+        {
+          name: "Home",
+          today: "2026-03-15",
+          groups: [
+            {
+              kind: "completed",
+              items: [{ title: "Paint", date: "2026-03-14" }],
+            },
+          ],
+        },
+      ],
+      overdue: null,
+      dueToday: false,
+    });
+  });
+
+  it("omits a Task that was completed then undone", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const home = await ownSpace(owner.id);
+    const painted = await addTask(owner.id, home, "Paint", null);
+
+    await completeTask(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      taskId: painted.id,
+    });
+    await reopenTask(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      taskId: painted.id,
+    });
+    await stampCompleted(painted.id, "2026-03-14T18:00:00.000Z");
+
+    await expect(
+      buildMorningBrief(testDb, owner.id, CHICAGO_NOW),
+    ).resolves.toBeNull();
+  });
+
+  it("lists a Task once after complete, reopen, then complete", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const home = await ownSpace(owner.id);
+    const painted = await addTask(owner.id, home, "Paint", null);
+
+    await completeTask(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      taskId: painted.id,
+    });
+    await reopenTask(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      taskId: painted.id,
+    });
+    await completeTask(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      taskId: painted.id,
+    });
+    await stampCompleted(painted.id, "2026-03-14T18:00:00.000Z");
+
+    await expect(
+      buildMorningBrief(testDb, owner.id, CHICAGO_NOW),
+    ).resolves.toEqual({
+      spaces: [
+        {
+          name: "Home",
+          today: "2026-03-15",
+          groups: [
+            {
+              kind: "completed",
+              items: [{ title: "Paint", date: "2026-03-14" }],
+            },
+          ],
+        },
+      ],
+      overdue: null,
+      dueToday: false,
+    });
+  });
+
+  it("lists a Monthly once after repeated complete and undo", async () => {
+    const owner = await createUser({ email: "owner@orbit.test" });
+    const home = await ownSpace(owner.id);
+    const water = await createMonthly(testDb, {
+      userId: owner.id,
+      spaceId: home.space.id,
+      title: "Agua",
+      dueDayOfMonth: 15,
+      now: CHICAGO_NOW,
+    });
+    expect(water.nextDueOn).toBe("2026-03-15");
+
+    for (let i = 0; i < 3; i += 1) {
+      const { activityId } = await completeMonthly(testDb, {
+        userId: owner.id,
+        spaceId: home.space.id,
+        monthlyId: water.id,
+      });
+      if (i < 2) {
+        await undoMonthlyCompletion(testDb, {
+          userId: owner.id,
+          spaceId: home.space.id,
+          activityId,
+        });
+      }
+    }
+    await stampCompleted(water.id, "2026-03-14T18:00:00.000Z");
+
+    await expect(
+      buildMorningBrief(testDb, owner.id, CHICAGO_NOW),
+    ).resolves.toEqual({
+      spaces: [
+        {
+          name: "Home",
+          today: "2026-03-15",
+          groups: [
+            {
+              kind: "completed",
+              items: [{ title: "Agua", date: "2026-03-14" }],
+            },
+          ],
+        },
+      ],
+      overdue: null,
+      dueToday: false,
     });
   });
 });

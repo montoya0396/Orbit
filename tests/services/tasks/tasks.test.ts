@@ -248,13 +248,13 @@ describe("Task services", () => {
     });
     expect(stillCompleted.completedAt).toBeInstanceOf(Date);
 
-    const reopened = await reopenTask(testDb, {
+    const restored = await reopenTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    expect(reopened.completedBy).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.completedBy).toBeNull();
   });
 
   it("toggles a Task open and completed atomically", async () => {
@@ -274,13 +274,13 @@ describe("Task services", () => {
     expect(completed.completedAt).toBeInstanceOf(Date);
     expect(completed.completedBy).toBe(editor.id);
 
-    const reopened = await toggleTask(testDb, {
+    const restored = await toggleTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    expect(reopened.completedBy).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.completedBy).toBeNull();
   });
 
   it("reports TASK_NOT_FOUND from the write path for unknown Tasks", async () => {
@@ -895,7 +895,7 @@ describe("Task services", () => {
     expect(await activityFor(created.id)).toEqual(beforeSame);
   });
 
-  it("records toggle as completed or reopened from the returned completedAt", async () => {
+  it("records toggle as completed and marks completions undone on reopen", async () => {
     const { space, sections, editor } = await seedSpace();
     const created = await createTask(testDb, {
       userId: editor.id,
@@ -919,23 +919,24 @@ describe("Task services", () => {
       details: { title: "Toggle me" },
     });
 
-    const beforeReopen = await activityFor(created.id);
-    const reopened = await toggleTask(testDb, {
+    const beforeRestore = await activityFor(created.id);
+    const restored = await toggleTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    const reopenedRows = addedActivity(beforeReopen, await activityFor(created.id));
-    expect(reopened.completedAt).toBeNull();
-    expect(reopenedRows).toHaveLength(1);
-    expect(reopenedRows[0]).toMatchObject({
-      action: "reopened",
-      actorUserId: editor.id,
-      details: { title: "Toggle me" },
-    });
+    const afterRestore = await activityFor(created.id);
+    const addedOnRestore = addedActivity(beforeRestore, afterRestore);
+    expect(restored.completedAt).toBeNull();
+    expect(addedOnRestore).toHaveLength(0);
+    expect(
+      afterRestore
+        .filter((row) => row.action === "completed")
+        .every((row) => row.undoneAt !== null),
+    ).toBe(true);
   });
 
-  it("records completed again when a Task is already complete, and records reopened", async () => {
+  it("records completed again when a Task is already complete, and marks them undone on reopen", async () => {
     const { space, sections, editor } = await seedSpace();
     const created = await createTask(testDb, {
       userId: editor.id,
@@ -966,22 +967,18 @@ describe("Task services", () => {
       expect(row.details).toEqual({ title: "Stay completed" });
     }
 
-    const reopened = await reopenTask(testDb, {
+    const restored = await reopenTask(testDb, {
       userId: editor.id,
       spaceId: space.id,
       taskId: created.id,
     });
-    expect(reopened.completedAt).toBeNull();
-    const reopenedRows = (await activityFor(created.id)).filter(
-      (row) => row.action === "reopened",
-    );
-    expect(reopenedRows).toHaveLength(1);
-    expect(reopenedRows[0]).toMatchObject({
-      actorUserId: editor.id,
-      entityType: "task",
-      entityId: created.id,
-      details: { title: "Stay completed" },
-    });
+    expect(restored.completedAt).toBeNull();
+    const rowsAfterRestore = await activityFor(created.id);
+    expect(
+      rowsAfterRestore
+        .filter((row) => row.action === "completed")
+        .every((row) => row.undoneAt !== null),
+    ).toBe(true);
   });
 
   it("records a move with Section ids and names, and skips a same-Section move", async () => {

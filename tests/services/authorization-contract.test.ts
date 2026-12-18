@@ -37,7 +37,7 @@ import {
   recordCreatedActivity,
   recordDeletedActivity,
   recordMovedActivity,
-  recordReopenedActivity,
+  markTaskCompletionsUndone,
   recordUpdateActivity,
 } from "@/lib/services/activity/activity";
 import { assertAssigneeIsMember } from "@/lib/services/assignees/assignees";
@@ -613,7 +613,7 @@ const UNGATED = [
   "recordCreatedActivity",
   "recordDeletedActivity",
   "recordMovedActivity",
-  "recordReopenedActivity",
+  "markTaskCompletionsUndone",
   "recordUpdateActivity",
   "setMorningBriefSchedule",
   "taskActivityChanges",
@@ -827,11 +827,9 @@ describe("authorization contract", () => {
       entityId: randomUUID(),
       title: "Task",
     });
-    await recordReopenedActivity(testDb, {
+    await markTaskCompletionsUndone(testDb, {
       spaceId: space.id,
-      actorUserId: owner.id,
       entityId: randomUUID(),
-      title: "Task",
     });
     await recordMovedActivity(testDb, {
       spaceId: space.id,
